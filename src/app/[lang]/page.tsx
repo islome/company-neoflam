@@ -8,7 +8,6 @@ import { TaglineReveal } from "@/components/home/tagline-reveal";
 import { PopularProducts } from "@/components/home/popular-products";
 import { BrandFilm } from "@/components/home/brand-film";
 import { Collections } from "@/components/home/collections";
-import { Stores } from "@/components/home/stores";
 
 export default async function Home({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
@@ -28,7 +27,6 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         src={site.media.brandFilm}
       />
       <Collections t={dict.collections} />
-      <Stores t={dict.stores} lang={lang} />
     </main>
   );
 }

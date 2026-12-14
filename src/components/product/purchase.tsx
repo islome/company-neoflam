@@ -150,7 +150,7 @@ export function Purchase({ product, variants, cover, t, catalog, shopT, lang }: 
           <p className="body-6 text-ink">{t.storeTitle}</p>
           <p className="caption-5 mt-1 text-ink-soft">
             {t.availability}{" "}
-            <Link href={`/${lang}#stores`} className="rounded-sm text-ink underline underline-offset-4">
+            <Link href={`/${lang}/stores`} className="rounded-sm text-ink underline underline-offset-4">
               {t.cta}
             </Link>
           </p>

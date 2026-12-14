@@ -189,7 +189,7 @@ async function ProductDetail({ params }: { params: PageProps<"/[lang]/products/[
               <Accordion title={t.deliveryTitle}>
                 <p>
                   {t.deliveryBody}{" "}
-                  <Link href={`/${lang}#stores`} className="rounded-sm text-ink underline underline-offset-4">
+                  <Link href={`/${lang}/stores`} className="rounded-sm text-ink underline underline-offset-4">
                     {t.cta}
                   </Link>
                 </p>

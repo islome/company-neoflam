@@ -4,7 +4,16 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, ImageSquare, Plus, Star, Trash, UploadSimple } from "@phosphor-icons/react";
-import { categoryKeys, colorKeys, featureKeys, type CategoryKey, type ColorKey, type FeatureKey } from "@/data/catalog";
+import {
+  categoryKeys,
+  colorKeys,
+  featureKeys,
+  typeKeys,
+  type CategoryKey,
+  type ColorKey,
+  type FeatureKey,
+  type TypeKey,
+} from "@/data/catalog";
 import { variantTypes, type Variant, type VariantType } from "@/data/variants";
 import type { StudioProduct } from "@/lib/catalog/products";
 import { Swatch } from "@/components/catalog/swatch";
@@ -41,6 +50,9 @@ const toRow = (v: Variant): SizeRow => ({
   code: v.code ?? "",
 });
 
+/** Cookware types. They decide which home page card ("Pots", "Frying pans", "Deep pans") lists the product. */
+const TYPE_LABELS: Record<TypeKey, string> = { pots: "Pots", pans: "Frying pans", deep: "Deep pans" };
+
 const MAX_PHOTOS = 13;
 const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -72,6 +84,7 @@ export function ProductForm({
   const [slug, setSlug] = useState(product?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(false);
   const [category, setCategory] = useState<CategoryKey>(product?.category ?? "cookware");
+  const [type, setType] = useState<TypeKey | "">(product?.type ?? "");
   const [colors, setColors] = useState<ColorKey[]>(product?.colors ?? []);
   const [features, setFeatures] = useState<FeatureKey[]>(product?.features ?? []);
   const [price, setPrice] = useState(product?.price != null ? String(product.price) : "");
@@ -128,6 +141,7 @@ export function ProductForm({
       slug,
       name,
       category,
+      type: type || null,
       colors,
       features,
       price: price.trim() === "" ? null : Number(price),
@@ -227,6 +241,18 @@ export function ProductForm({
             ))}
           </select>
         </Field>
+        {category === "cookware" && (
+          <Field label="Type (which home page card lists it)">
+            <select value={type} onChange={(e) => setType(e.target.value as TypeKey | "")} className={inputClass}>
+              <option value="">None</option>
+              {typeKeys.map((k) => (
+                <option key={k} value={k}>
+                  {TYPE_LABELS[k]}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
         <Field label="Price (UZS, empty = “price coming soon”)">
           <input
             type="number"

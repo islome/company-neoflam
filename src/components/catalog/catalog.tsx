@@ -63,12 +63,15 @@ export function CatalogView({
   const change = (f: Filters) => onChange?.(f);
 
   const hasPrices = products.some((p) => p.price !== null);
+  const hasTypes = products.some((p) => p.type !== null);
   const sorts = sortKeys;
   const visible = useMemo(() => applyFilters([...products], filters), [products, filters]);
   const counts = useMemo(() => facetCounts(products, filters), [products, filters]);
   const nActive = activeCount(filters);
   const showPromo = nActive === 0 && filters.sort === "featured";
-  const heading = filters.category ? t.categories[filters.category] : t.all;
+  // One type picked (e.g. from a home page card): its name is the page title, like Nike's category pages.
+  const heading =
+    filters.types.length === 1 ? t.types[filters.types[0]] : filters.category ? t.categories[filters.category] : t.all;
 
   return (
     <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-12">
@@ -131,7 +134,7 @@ export function CatalogView({
             aria-label={t.filter}
             className="sticky top-20 max-h-[calc(100svh-6rem)] w-60 overflow-y-auto pr-2"
           >
-            <FilterGroups t={t} filters={filters} counts={counts} hasPrices={hasPrices} onChange={change} />
+            <FilterGroups t={t} filters={filters} counts={counts} hasPrices={hasPrices} hasTypes={hasTypes} onChange={change} />
           </aside>
         </div>
 
@@ -171,6 +174,7 @@ export function CatalogView({
         filters={filters}
         products={products}
         hasPrices={hasPrices}
+        hasTypes={hasTypes}
         sorts={sorts}
         onApply={(f) => {
           change(f);
@@ -269,6 +273,11 @@ function ActiveChips({
     ...(filters.category
       ? [{ key: `cat`, label: t.categories[filters.category], remove: () => onChange({ ...filters, category: null }) }]
       : []),
+    ...filters.types.map((k) => ({
+      key: `t-${k}`,
+      label: t.types[k],
+      remove: () => onChange({ ...filters, types: filters.types.filter((x) => x !== k) }),
+    })),
     ...filters.colors.map((c) => ({
       key: `c-${c}`,
       label: t.colors[c],
@@ -369,6 +378,7 @@ function MobileSheet(props: {
   filters: Filters;
   products: Product[];
   hasPrices: boolean;
+  hasTypes: boolean;
   sorts: readonly SortKey[];
   onApply: (f: Filters) => void;
 }) {
@@ -376,7 +386,7 @@ function MobileSheet(props: {
   return <AnimatePresence>{props.open && <SheetBody {...props} />}</AnimatePresence>;
 }
 
-function SheetBody({ onClose, t, filters, products, hasPrices, sorts, onApply }: Parameters<typeof MobileSheet>[0]) {
+function SheetBody({ onClose, t, filters, products, hasPrices, hasTypes, sorts, onApply }: Parameters<typeof MobileSheet>[0]) {
   const [draft, setDraft] = useState(filters);
   const reduce = useReducedMotion();
 
@@ -435,7 +445,7 @@ function SheetBody({ onClose, t, filters, products, hasPrices, sorts, onApply }:
           </div>
         </fieldset>
         <div className="border-t border-line pt-6">
-          <FilterGroups t={t} filters={draft} counts={counts} hasPrices={hasPrices} onChange={setDraft} />
+          <FilterGroups t={t} filters={draft} counts={counts} hasPrices={hasPrices} hasTypes={hasTypes} onChange={setDraft} />
         </div>
       </div>
 

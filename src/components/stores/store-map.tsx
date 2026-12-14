@@ -12,10 +12,7 @@ export type GestureHints = { windows: string; mac: string; mobile: string };
 
 // Free vector tiles, no API key. Light grey style to match the site.
 // Docs: https://openfreemap.org — swap the URL for MapTiler or Stadia if you ever need an SLA.
-const STYLE_URL = {
-  light: "https://tiles.openfreemap.org/styles/positron",
-  dark: "https://tiles.openfreemap.org/styles/dark",
-};
+const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 
 /**
  * Uzbekistan map with one pin per store. The selected pin is highlighted and centred.
@@ -27,7 +24,7 @@ export function StoreMap({
   onSelect,
   label,
   gestures,
-  dark = false,
+  flat = false,
   focusSelected = false,
 }: {
   pins: Pin[];
@@ -35,8 +32,8 @@ export function StoreMap({
   onSelect: (id: string) => void;
   label: string;
   gestures: GestureHints;
-  /** Dark basemap with white pins, for black sections. */
-  dark?: boolean;
+  /** Edge to edge map with square corners and black and grey pins, for the Nike style /stores page. */
+  flat?: boolean;
   /** Open zoomed on the selected pin instead of showing every pin. */
   focusSelected?: boolean;
 }) {
@@ -61,7 +58,7 @@ export function StoreMap({
 
       const m = new maplibregl.Map({
         container: box.current,
-        style: STYLE_URL[dark ? "dark" : "light"],
+        style: STYLE_URL,
         center: [64.6, 41.3],
         zoom: 5,
         cooperativeGestures: true,
@@ -91,7 +88,7 @@ export function StoreMap({
         el.title = p.label;
         el.setAttribute("aria-label", p.label);
         el.className = "cursor-pointer border-0 bg-transparent p-0";
-        paintPin(el, p.id === selectedRef.current, dark);
+        paintPin(el, p.id === selectedRef.current, flat);
         el.addEventListener("click", (e) => {
           e.stopPropagation();
           onSelectRef.current(p.id);
@@ -133,7 +130,7 @@ export function StoreMap({
   // Highlight and fly to the selected store, but leave the first view showing every pin.
   const firstRun = useRef(true);
   useEffect(() => {
-    markers.current.forEach((marker, id) => paintPin(marker.getElement(), id === selected, dark));
+    markers.current.forEach((marker, id) => paintPin(marker.getElement(), id === selected, flat));
     if (firstRun.current) {
       firstRun.current = false;
       return;
@@ -143,36 +140,23 @@ export function StoreMap({
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       map.current.flyTo({ center: [pin.lng, pin.lat], zoom: 14, duration: reduce ? 0 : 900, essential: false });
     }
-  }, [selected, pins, dark]);
+  }, [selected, pins, flat]);
 
   return (
     <div
       ref={box}
       role="region"
       aria-label={label}
-      className={`relative z-0 h-full w-full overflow-hidden rounded-3xl ${dark ? `bg-carbon ${DARK_CONTROLS}` : "bg-mist"} [&_.maplibregl-ctrl-attrib]:text-xs [&_.maplibregl-cooperative-gesture-screen]:font-sans`}
+      className={`relative z-0 h-full w-full overflow-hidden bg-mist ${flat ? "" : "rounded-3xl"} [&_.maplibregl-ctrl-attrib]:text-xs [&_.maplibregl-cooperative-gesture-screen]:font-sans`}
     />
   );
 }
 
-// MapLibre's controls are white by default; recolour them for the dark map.
-const DARK_CONTROLS = [
-  "[&_.maplibregl-ctrl-group]:bg-graphite!",
-  "[&_.maplibregl-ctrl-group]:shadow-none!",
-  "[&_.maplibregl-ctrl-group_button+button]:border-white/10!",
-  "[&_.maplibregl-ctrl-icon]:invert",
-  "[&_.maplibregl-ctrl-attrib]:bg-carbon/80!",
-  "[&_.maplibregl-ctrl-attrib]:text-white/60!",
-  "[&_.maplibregl-ctrl-attrib_a]:text-white/70!",
-  "[&_.maplibregl-ctrl-attrib-button]:invert",
-].join(" ");
-
-function paintPin(el: HTMLElement, active: boolean, dark: boolean) {
+function paintPin(el: HTMLElement, active: boolean, flat: boolean) {
   const size = active ? 44 : 36;
-  // Inactive pins are black on the light map and white on the dark one; the selected pin is always brand red.
-  const fill = active ? "#c71721" : dark ? "#ffffff" : "#141414";
-  const dot = !active && dark ? "#141414" : "#fff";
+  // The selected pin is brand red (black on the Nike style page); the others are black (grey there).
+  const fill = flat ? (active ? "#111111" : "#707072") : active ? "#c71721" : "#141414";
   el.style.zIndex = active ? "2" : "1";
   el.setAttribute("aria-pressed", String(active));
-  el.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" style="display:block;filter:drop-shadow(0 4px 8px rgba(20,20,20,.25))"><path fill="${fill}" d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7z"/><circle cx="12" cy="9" r="2.6" fill="${dot}"/></svg>`;
+  el.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" style="display:block;filter:drop-shadow(0 4px 8px rgba(20,20,20,.25))"><path fill="${fill}" d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7z"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>`;
 }

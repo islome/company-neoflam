@@ -38,11 +38,12 @@ export function SiteHeader({ lang, nav, a11y, shop, mini }: Props) {
     return () => io.disconnect();
   }, [pathname]);
 
+  // Products and stores are pages of their own; the other two scroll to home page sections.
   const links = [
-    { id: "products", label: nav.products },
-    { id: "popular", label: nav.popular },
-    { id: "collections", label: nav.collections },
-    { id: "stores", label: nav.stores },
+    { id: "products", label: nav.products, href: `/${lang}/products` },
+    { id: "popular", label: nav.popular, href: `/${lang}#popular` },
+    { id: "collections", label: nav.collections, href: `/${lang}#collections` },
+    { id: "stores", label: nav.stores, href: `/${lang}/stores` },
   ];
 
   // Highlight the section currently in view.
@@ -68,10 +69,12 @@ export function SiteHeader({ lang, nav, a11y, shop, mini }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const onProductsPage = pathname.endsWith("/products");
+  const onProductsPage = /^\/(uz|ru|en)\/products(\/|$)/.test(pathname);
+  const onStoresPage = pathname.endsWith("/stores");
   // Product pages keep only their filter bar pinned, so the header scrolls away with the page.
-  const inFlow = /^\/(uz|ru|en)\/(products|bag|favorites|account)(\/|$)/.test(pathname);
-  const isCurrent = (id: string) => (onProductsPage ? id === "products" : active === id);
+  const inFlow = /^\/(uz|ru|en)\/(products|bag|favorites|account|stores)(\/|$)/.test(pathname);
+  const isCurrent = (id: string) =>
+    onProductsPage ? id === "products" : onStoresPage ? id === "stores" : id !== "products" && active === id;
   const swapLocale = (l: Locale) => pathname.replace(/^\/(uz|ru|en)/, `/${l}`);
 
   // On floating header pages the main header drops below the mini bar while it is visible.
@@ -89,6 +92,7 @@ export function SiteHeader({ lang, nav, a11y, shop, mini }: Props) {
         fixed={!inFlow}
         visible={miniVisible}
         profileCurrent={pathname.endsWith("/account")}
+        storesCurrent={onStoresPage}
       />
       <header
         className={`${inFlow ? "relative" : "fixed inset-x-0 top-0"} z-50 flex justify-center px-4 pt-4 transition-[translate] duration-500 ${
@@ -107,7 +111,7 @@ export function SiteHeader({ lang, nav, a11y, shop, mini }: Props) {
             {links.map((l) => (
               <li key={l.id}>
                 <Link
-                  href={`/${lang}#${l.id}`}
+                  href={l.href}
                   aria-current={isCurrent(l.id) ? "true" : undefined}
                   className="title-4 rounded-full px-3 py-2 text-ink-soft transition-colors duration-300 hover:bg-ink/5 hover:text-ink aria-[current]:bg-ink/5 aria-[current]:text-ink"
                 >
@@ -167,7 +171,7 @@ export function SiteHeader({ lang, nav, a11y, shop, mini }: Props) {
                     transition={{ duration: 0.5, ease: EASE, delay: Math.min(i * 0.06, 0.4) }}
                   >
                     <Link
-                      href={`/${lang}#${l.id}`}
+                      href={l.href}
                       onClick={() => setOpen(false)}
                       className="heading-4 block py-2 text-ink"
                     >

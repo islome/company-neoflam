@@ -143,7 +143,7 @@ function PickupDialog({
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 py-6 sm:px-8">
-          <StoreLocator stores={stores} t={storesT} lang={lang} value={draft} onChange={setDraft} variant="picker" />
+          <StoreLocator stores={stores} t={storesT} lang={lang} value={draft} onChange={setDraft} />
         </div>
 
         <div className="flex justify-end gap-2 border-t border-line px-6 py-4 sm:px-8">

@@ -7,15 +7,15 @@ import { homePath } from "./home-scroll-script";
 /**
  * The home page always opens at the hero.
  *
- * Section links ("Do‘konlar", "Do‘kon topish", ...) point at `/uz#stores` and friends. Left alone, the
- * `#stores` stays in the address bar and every reload jumps back down to that section, and browsers also
+ * Section links ("Ommabop", "Kolleksiyalar") point at `/uz#popular` and friends. Left alone, the
+ * `#popular` stays in the address bar and every reload jumps back down to that section, and browsers also
  * restore the old scroll position on reload. This file fixes both:
  *
  * 1. `HOME_SCROLL_SCRIPT` (home-scroll-script.ts) runs while the HTML is parsed (inline script in the root layout <head>).
  *    On a load or reload of the home page it drops the #hash and turns off the browser's scroll restoration
  *    for that load only, then switches it back on so the back and forward buttons keep working.
  * 2. `HomeScroll` makes section links on the home page scroll smoothly without adding a #hash, and removes
- *    the #hash after arriving from another page (for example "find a store" on a product page).
+ *    the #hash after arriving from another page (for example a header link from the bag page).
  */
 
 const dropHash = () => history.replaceState(history.state, "", location.pathname + location.search);

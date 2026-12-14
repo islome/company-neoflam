@@ -9,6 +9,10 @@ import type { Variant } from "./variants";
 export const categoryKeys = ["cookware", "storage", "tableware", "gadget"] as const;
 export type CategoryKey = (typeof categoryKeys)[number];
 
+/** Cookware type, set per product in the Studio. Drives the "Turi" filter and the home page category cards. */
+export const typeKeys = ["pots", "pans", "deep"] as const;
+export type TypeKey = (typeof typeKeys)[number];
+
 export const colorKeys = ["cream", "white", "yellow", "pink", "red", "black", "clear", "multi"] as const;
 export type ColorKey = (typeof colorKeys)[number];
 
@@ -51,6 +55,8 @@ export type Product = {
   slug: string;
   name: string;
   category: CategoryKey;
+  /** Pots, frying pans or deep pans. null for products that are none of these (storage, tableware...). */
+  type: TypeKey | null;
   colors: ColorKey[];
   /** Price in UZS. null until confirmed. */
   price: number | null;

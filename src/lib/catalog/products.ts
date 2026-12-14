@@ -8,6 +8,7 @@ type ProductRow = {
   slug: string;
   name: string;
   category: Product["category"];
+  product_type: Product["type"];
   colors: Product["colors"];
   price_uzs: number | null;
   image_url: string;
@@ -23,12 +24,13 @@ type ProductRow = {
 };
 
 const COLUMNS =
-  "slug, name, category, colors, price_uzs, image_url, tagline_uz, tagline_ru, tagline_en, sort_order, added_at, gallery, features, variants, is_active";
+  "slug, name, category, product_type, colors, price_uzs, image_url, tagline_uz, tagline_ru, tagline_en, sort_order, added_at, gallery, features, variants, is_active";
 
 const toProduct = (r: ProductRow): Product => ({
   slug: r.slug,
   name: r.name,
   category: r.category,
+  type: r.product_type,
   colors: r.colors,
   price: r.price_uzs,
   image: r.image_url,
