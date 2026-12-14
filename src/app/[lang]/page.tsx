@@ -22,13 +22,13 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       <TaglineReveal lines={dict.tagline.lines} />
       <Layers t={dict.layers} lang={lang} />
       <PopularProducts t={dict.popular} catalogT={dict.catalog} lang={lang} />
+      <Collections t={dict.collections} />
       <BrandFilm
         t={dict.film}
         a11y={dict.a11y}
         cover={site.media.brandFilmCover}
         src={site.media.brandFilm}
       />
-      <Collections t={dict.collections} />
     </main>
   );
 }

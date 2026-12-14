@@ -28,9 +28,9 @@ export function BrandFilm({ t, a11y, cover, src }: Props) {
   }, [open]);
 
   return (
-    <section aria-labelledby="film-title" className="px-4 sm:px-6">
-      <div className="relative mx-auto aspect-[4/5] max-w-6xl overflow-hidden rounded-3xl sm:aspect-[16/9]">
-        <Image src={cover} alt="" fill sizes="(min-width: 1152px) 1152px, 100vw" className="object-cover" />
+    <section aria-labelledby="film-title" className="relative h-svh w-full overflow-hidden">
+      <div className="absolute inset-0">
+        <Image src={cover} alt="" fill sizes="100vw" className="object-cover" />
         <div className="absolute inset-0 bg-ink/40" />
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-8 px-6 text-center">
           <h2 id="film-title" className="heading-4 md:heading-2 max-w-[680px] text-white">
@@ -64,7 +64,7 @@ export function BrandFilm({ t, a11y, cover, src }: Props) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3, ease: EASE }}
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-4"
+            className="fixed inset-0 z-[60] flex h-svh w-screen items-center justify-center bg-black"
             onClick={() => setOpen(false)}
           >
             <button
@@ -80,7 +80,7 @@ export function BrandFilm({ t, a11y, cover, src }: Props) {
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, ease: EASE }}
-              className="aspect-video w-full max-w-5xl overflow-hidden rounded-2xl bg-black"
+              className="h-svh w-screen overflow-hidden bg-black"
               onClick={(e) => e.stopPropagation()}
             >
               <iframe
