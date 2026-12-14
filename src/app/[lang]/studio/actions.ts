@@ -1,7 +1,16 @@
 "use server";
 
 import { updateTag } from "next/cache";
-import { categoryKeys, colorKeys, featureKeys, type CategoryKey, type ColorKey, type FeatureKey } from "@/data/catalog";
+import {
+  categoryKeys,
+  colorKeys,
+  featureKeys,
+  typeKeys,
+  type CategoryKey,
+  type ColorKey,
+  type FeatureKey,
+  type TypeKey,
+} from "@/data/catalog";
 import type { ModelRecipe } from "@/data/models";
 import { variantTypes, type Variant } from "@/data/variants";
 import { getStudioProducts } from "@/lib/catalog/products";
@@ -183,6 +192,8 @@ export type ProductInput = {
   slug: string;
   name: string;
   category: CategoryKey;
+  /** Pots, frying pans or deep pans; only kept for cookware. */
+  type: TypeKey | null;
   colors: ColorKey[];
   features: FeatureKey[];
   price: number | null;
@@ -232,6 +243,7 @@ export async function saveProduct(input: ProductInput): Promise<Result<{ slug: s
     const name = String(input.name ?? "").trim();
     if (!name || name.length > 80) throw new Error("Give the product a name (up to 80 characters).");
     if (!categoryKeys.includes(input.category)) throw new Error("Pick a category.");
+    const type = input.category === "cookware" && input.type && typeKeys.includes(input.type) ? input.type : null;
     const colors = [...new Set((input.colors ?? []).filter((c) => colorKeys.includes(c)))];
     if (!colors.length) throw new Error("Pick at least one colour.");
     const features = [...new Set((input.features ?? []).filter((f) => featureKeys.includes(f)))];
@@ -251,6 +263,7 @@ export async function saveProduct(input: ProductInput): Promise<Result<{ slug: s
     const row = {
       name,
       category: input.category,
+      product_type: type,
       colors,
       features,
       price_uzs: price,

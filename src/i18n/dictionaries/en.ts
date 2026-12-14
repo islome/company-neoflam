@@ -76,13 +76,14 @@ const en: Dictionary = {
       "price-asc": "Price: low to high",
       "price-desc": "Price: high to low",
     },
-    groups: { category: "Category", color: "Colour", price: "Price" },
+    groups: { category: "Category", type: "Type", color: "Colour", price: "Price" },
     categories: {
       cookware: "Cookware",
       storage: "Food storage",
       tableware: "Tableware",
       gadget: "Kitchen gadgets",
     },
+    types: { pots: "Pots", pans: "Frying pans", deep: "Deep pans" },
     colors: {
       cream: "Cream",
       white: "White",
@@ -271,6 +272,23 @@ const en: Dictionary = {
   tagline: {
     lines: ["Natural materials.", "Nothing harmful.", "Health in every meal."],
   },
+  layers: {
+    eyebrow: "What’s inside",
+    title: "Taking a pot apart, layer by layer",
+    hint: "Scroll down",
+    stepOf: "{n} / {total}",
+    steps: {
+      knob: { name: "Wooden knob", body: "Natural wood, easy to grip." },
+      lid: { name: "Glass lid", body: "Watch your food cook without lifting the lid." },
+      coating: {
+        name: "Ceramic coating, free of PFAS",
+        body: "Free of harmful substances. Neoflam has led ceramic coated cookware since 2008.",
+      },
+      body: { name: "Body", body: "The base the ceramic coating goes onto. Comes in several colours." },
+    },
+    outro: "Every layer is there for healthier meals. Now pick the one for your kitchen.",
+    cta: "See the pots",
+  },
   popular: {
     eyebrow: "Best sellers",
     title: "Popular products",
@@ -292,7 +310,17 @@ const en: Dictionary = {
     next: "Next collection",
   },
   stores: {
-    eyebrow: "Where to buy",
+    pageTitle: "Find a Neoflam store",
+    search: "City or address",
+    clear: "Clear",
+    count: "{n} stores",
+    noResults: "No stores match this search.",
+    showAll: "All stores",
+    open: "Open",
+    closesAt: "Closes at {time}",
+    closed: "Closed",
+    opensAt: "Opens at {time}",
+    directions: "Get directions",
     title: "Neoflam stores",
     subtitle: "Hold the products in your hands and pick yours. Find us at these locations.",
     hours: "Opening hours",

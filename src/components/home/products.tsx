@@ -67,7 +67,7 @@ function CategoryCard({
 
   return (
     <Link
-      href={`/${lang}/products?category=cookware`}
+      href={`/${lang}/products?type=${id}`}
       className={`group relative isolate block h-full overflow-hidden rounded-3xl bg-cream focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink ${
         feature ? "aspect-square md:aspect-[16/9] lg:aspect-auto" : "aspect-square lg:aspect-auto"
       }`}

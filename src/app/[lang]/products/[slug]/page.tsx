@@ -7,7 +7,7 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { getProducts } from "@/lib/catalog/products";
 import { galleryFor } from "@/data/gallery";
 import { getProductModels } from "@/lib/catalog/product-models";
-import { formatPrice } from "@/components/catalog/product-card";
+import { formatPrice } from "@/lib/catalog/format-price";
 import { Swatch } from "@/components/catalog/swatch";
 import { HeroGallery } from "@/components/product/hero-gallery";
 import { ProductSelection } from "@/components/product/product-selection";
@@ -189,7 +189,7 @@ async function ProductDetail({ params }: { params: PageProps<"/[lang]/products/[
               <Accordion title={t.deliveryTitle}>
                 <p>
                   {t.deliveryBody}{" "}
-                  <Link href={`/${lang}#stores`} className="rounded-sm text-ink underline underline-offset-4">
+                  <Link href={`/${lang}/stores`} className="rounded-sm text-ink underline underline-offset-4">
                     {t.cta}
                   </Link>
                 </p>

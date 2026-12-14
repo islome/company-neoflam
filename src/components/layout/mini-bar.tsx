@@ -17,10 +17,11 @@ type Props = {
   /** Only shown at the very top of the page, like Nike's utility bar. */
   visible: boolean;
   profileCurrent: boolean;
+  storesCurrent: boolean;
 };
 
 /** Slim utility bar above the main header: global site, store finder, language and profile. Tablet and desktop only; on phones these live in the menu. */
-export function MiniBar({ lang, t, languageLabel, swapLocale, fixed, visible, profileCurrent }: Props) {
+export function MiniBar({ lang, t, languageLabel, swapLocale, fixed, visible, profileCurrent, storesCurrent }: Props) {
   const sep = <span aria-hidden className="h-3 w-px bg-ink/20" />;
 
   return (
@@ -43,8 +44,9 @@ export function MiniBar({ lang, t, languageLabel, swapLocale, fixed, visible, pr
 
         <nav aria-label={t.profile} className="flex items-center gap-3">
           <Link
-            href={`/${lang}#stores`}
-            className="caption-6 hidden rounded-sm text-ink transition-opacity duration-300 hover:opacity-60 sm:inline"
+            href={`/${lang}/stores`}
+            aria-current={storesCurrent ? "page" : undefined}
+            className="caption-6 hidden rounded-sm text-ink transition-opacity duration-300 hover:opacity-60 aria-[current]:underline aria-[current]:underline-offset-4 sm:inline"
           >
             {t.stores}
           </Link>

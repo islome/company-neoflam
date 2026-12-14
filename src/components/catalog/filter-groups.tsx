@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { CaretDown, Check } from "@phosphor-icons/react";
-import { categoryKeys, colorKeys, priceRanges, type ColorKey, type PriceKey } from "@/data/catalog";
+import { categoryKeys, colorKeys, priceRanges, typeKeys, type ColorKey, type PriceKey } from "@/data/catalog";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
 import type { Filters, facetCounts } from "@/lib/catalog/catalog-filters";
 import { Swatch } from "./swatch";
@@ -12,13 +12,15 @@ type Props = {
   filters: Filters;
   counts: ReturnType<typeof facetCounts>;
   hasPrices: boolean;
+  /** Show the pots / pans / deep pans group (once any product has a type). */
+  hasTypes: boolean;
   onChange: (next: Filters) => void;
 };
 
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-/** Category list plus collapsible colour and price groups. Shared by sidebar and mobile sheet. */
-export function FilterGroups({ t, filters, counts, hasPrices, onChange }: Props) {
+/** Category list plus collapsible type, colour and price groups. Shared by sidebar and mobile sheet. */
+export function FilterGroups({ t, filters, counts, hasPrices, hasTypes, onChange }: Props) {
   return (
     <div className="flex flex-col">
       <ul className="flex flex-col gap-1 pb-6">
@@ -38,6 +40,31 @@ export function FilterGroups({ t, filters, counts, hasPrices, onChange }: Props)
           />
         ))}
       </ul>
+
+      {(hasTypes || filters.types.length > 0) && (
+        <Group title={t.groups.type} selected={filters.types.length}>
+          <ul className="flex flex-col gap-3">
+            {typeKeys.map((k) => {
+              const on = filters.types.includes(k);
+              return (
+                <li key={k}>
+                  <label className="body-6 flex cursor-pointer items-center gap-3 text-ink has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-30">
+                    <input
+                      type="checkbox"
+                      checked={on}
+                      disabled={!on && counts.types[k] === 0}
+                      onChange={() => onChange({ ...filters, types: toggle(filters.types, k) })}
+                      className="size-5 rounded-md accent-ink"
+                    />
+                    <span className="flex-1">{t.types[k]}</span>
+                    <span className="caption-5 text-ink-soft">{counts.types[k]}</span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        </Group>
+      )}
 
       <Group title={t.groups.color} selected={filters.colors.length}>
         <ul className="grid grid-cols-3 gap-x-2 gap-y-4">

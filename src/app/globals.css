@@ -10,9 +10,6 @@
   --color-sun-deep: #efb52c;
   --color-night: #131209;
   --color-ink: #141414;
-  /* Dark surfaces (stores section) */
-  --color-carbon: #181818;
-  --color-graphite: #272727;
   --color-ink-soft: #4a4a4a;
   --color-paper: #ffffff;
   --color-cream: #f7f3ec;
@@ -20,6 +17,11 @@
   --color-linen: #efe9e2;
   --color-mist: #f5f5f5;
   --color-line: #e7e2d9;
+  /* Nike style neutrals for the /stores page: secondary text, dividers, input border, "open" green */
+  --color-steel: #707072;
+  --color-hairline: #e5e5e5;
+  --color-hairline-strong: #cacacb;
+  --color-open: #007d48;
 
   /* Motion: weighted, decelerating */
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);

@@ -8,7 +8,8 @@ import type { Dictionary } from "@/i18n/dictionaries/uz";
 import type { Product } from "@/data/catalog";
 import { MAX_BAG_QTY, shop, useShop } from "@/lib/shop-store";
 import { sizeLabel } from "@/lib/catalog/variant-label";
-import { formatPrice, ProductCard } from "@/components/catalog/product-card";
+import { ProductCard } from "@/components/catalog/product-card";
+import { formatPrice } from "@/lib/catalog/format-price";
 import { Related } from "@/components/product/related";
 import type { Store } from "@/config/site";
 import { PickupPicker } from "./pickup-picker";
@@ -197,7 +198,7 @@ export function BagView({ products, lang, t, catalog, detail, stores, storesT }:
             </span>
             <p className="caption-5 mt-3 text-ink-soft">{t.checkoutSoon}</p>
             <Link
-              href={`/${lang}#stores`}
+              href={`/${lang}/stores`}
               className="button-md mt-4 flex w-full justify-center rounded-full border border-ink/15 px-6 py-3 text-ink transition-colors duration-300 hover:border-ink active:scale-[0.98]"
             >
               {t.findStores}

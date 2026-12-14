@@ -100,7 +100,8 @@ export const site = {
      * plays it in place of the hero product photo. Leave null to show the photo.
      */
     heroVideo: process.env.NEXT_PUBLIC_HERO_VIDEO_URL ?? null,
-    brandFilm: "https://player.vimeo.com/video/893634142?h=07428c3f3a&autoplay=1",
+    // dnt=1: Vimeo sets no tracking cookies and records no viewing stats for visitors.
+    brandFilm: "https://player.vimeo.com/video/893634142?h=07428c3f3a&autoplay=1&dnt=1",
     brandFilmCover: "https://neoflam.com/en/img/mov_cover.jpg",
   },
 

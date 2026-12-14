@@ -74,13 +74,14 @@ const uz = {
       "price-asc": "Narx: arzonidan",
       "price-desc": "Narx: qimmatidan",
     },
-    groups: { category: "Turkum", color: "Rang", price: "Narx" },
+    groups: { category: "Turkum", type: "Turi", color: "Rang", price: "Narx" },
     categories: {
       cookware: "Oshxona idishlari",
       storage: "Saqlash idishlari",
       tableware: "Dasturxon idishlari",
       gadget: "Oshxona jihozlari",
     },
+    types: { pots: "Qozon va kastryulalar", pans: "Tovalar", deep: "Chuqur tovalar" },
     colors: {
       cream: "Krem",
       white: "Oq",
@@ -269,6 +270,23 @@ const uz = {
   tagline: {
     lines: ["Tabiiy materiallar.", "Zararli moddalarsiz.", "Har bir taomda sog‘liq."],
   },
+  layers: {
+    eyebrow: "Ichida nima bor",
+    title: "Qozonni qatlamlarga ajratamiz",
+    hint: "Pastga suring",
+    stepOf: "{n} / {total}",
+    steps: {
+      knob: { name: "Yog‘och tutqich", body: "Tabiiy yog‘ochdan. Qopqoqni ushlash qulay." },
+      lid: { name: "Shisha qopqoq", body: "Qopqoqni ochmasdan taom qanday pishayotganini ko‘rasiz." },
+      coating: {
+        name: "PFAS siz keramik qoplama",
+        body: "Zararli moddalarsiz. Neoflam 2008 yildan beri keramik qoplamali idishlar bo‘yicha yetakchi.",
+      },
+      body: { name: "Korpus", body: "Keramik qoplama shu asosga surtiladi. Bir necha rangda bor." },
+    },
+    outro: "Har bir qatlam sog‘lom taom uchun. Endi o‘zingizga mosini tanlang.",
+    cta: "Qozonlarni ko‘rish",
+  },
   popular: {
     eyebrow: "Ko‘p sotilgan",
     title: "Ommabop mahsulotlar",
@@ -290,7 +308,17 @@ const uz = {
     next: "Keyingi kolleksiya",
   },
   stores: {
-    eyebrow: "Qayerdan sotib olish",
+    pageTitle: "Neoflam do‘konini topish",
+    search: "Shahar yoki manzil",
+    clear: "Tozalash",
+    count: "{n} ta do‘kon",
+    noResults: "Bu so‘rov bo‘yicha do‘kon topilmadi.",
+    showAll: "Barcha do‘konlar",
+    open: "Ochiq",
+    closesAt: "{time} da yopiladi",
+    closed: "Yopiq",
+    opensAt: "{time} da ochiladi",
+    directions: "Yo‘nalish olish",
     title: "Neoflam do‘konlari",
     subtitle: "Mahsulotlarimizni ushlab ko‘ring va o‘zingizga mosini tanlang. Bizni quyidagi manzillarda toping.",
     hours: "Ish vaqti",
