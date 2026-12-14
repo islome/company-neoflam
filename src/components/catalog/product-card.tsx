@@ -1,14 +1,36 @@
+"use client";
+
 import { ProductImage } from "@/components/ui/product-image";
 import Link from "next/link";
+import { useState } from "react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
 import type { Product } from "@/data/catalog";
+import { formatPrice } from "@/lib/catalog/format-price";
 import { Swatch } from "./swatch";
 
 type T = Dictionary["catalog"];
 
-export function formatPrice(price: number, t: T) {
-  return `${price.toLocaleString("ru-RU")} ${t.currency}`;
+/** Up to 10 thumbnails under a card's photo; about 7 fit across, the rest scroll sideways. */
+const MAX_THUMBS = 10;
+
+/**
+ * A mouse wheel only scrolls up and down: over the thumbnail strip it scrolls the strip sideways
+ * instead, until the strip reaches its end and the page takes over again.
+ */
+function wheelScrollsSideways(el: HTMLUListElement | null) {
+  if (!el) return;
+  const onWheel = (e: WheelEvent) => {
+    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return; // trackpad sideways swipe: native scroll
+    const max = el.scrollWidth - el.clientWidth;
+    if (max <= 0) return;
+    const atEnd = e.deltaY > 0 ? el.scrollLeft >= max - 1 : el.scrollLeft <= 0;
+    if (atEnd) return;
+    e.preventDefault();
+    el.scrollLeft += e.deltaY;
+  };
+  el.addEventListener("wheel", onWheel, { passive: false });
+  return () => el.removeEventListener("wheel", onWheel);
 }
 
 export function ProductCard({
@@ -24,17 +46,20 @@ export function ProductCard({
 }) {
   const colorLabel =
     product.colors.length === 1 ? t.colorOne : t.colorMany.replace("{n}", String(product.colors.length));
-  // Nike-style hover: the first extra Studio photo replaces the main one while the card is hovered.
-  const hoverImage = product.gallery?.find((src) => src && src !== product.image);
+  // Nike style thumbnails under the photo: hovering one shows it in the main image.
+  const photos = [product.image, ...(product.gallery ?? [])]
+    .filter((src, i, all) => src && all.indexOf(src) === i)
+    .slice(0, MAX_THUMBS);
+  const [shown, setShown] = useState(0);
+  const preview = shown > 0 ? photos[shown] : null;
 
   return (
-    <article className="group">
+    <article onMouseLeave={() => setShown(0)}>
       <Link href={`/${lang}/products/${product.slug}`} prefetch className="block">
         {/* Silver product backdrop (#ebebeb, also used in the product gallery): white photo backgrounds blend into it. */}
         <div className="relative isolate aspect-square overflow-hidden bg-[#ebebeb]">
-          {/* Swap with `visibility`, not opacity: opacity < 1 would cut the photo off from the
-              multiply blend. Tailwind's hover only fires on devices that can hover, so phones keep the main photo. */}
-          <span className={hoverImage ? "absolute inset-0 group-hover:invisible" : "absolute inset-0"}>
+          {/* Swap with `visibility`, not opacity: opacity < 1 would cut the photo off from the multiply blend. */}
+          <span className={preview ? "invisible absolute inset-0" : "absolute inset-0"}>
             <ProductImage
               src={product.image}
               alt={product.name}
@@ -44,10 +69,11 @@ export function ProductCard({
               className="object-cover mix-blend-multiply"
             />
           </span>
-          {hoverImage && (
-            <span aria-hidden className="invisible absolute inset-0 group-hover:visible">
+          {preview && (
+            <span aria-hidden className="absolute inset-0">
               <ProductImage
-                src={hoverImage}
+                key={preview}
+                src={preview}
                 alt=""
                 fill
                 sizes="(min-width: 1024px) 30vw, 50vw"
@@ -56,6 +82,26 @@ export function ProductCard({
             </span>
           )}
         </div>
+        {/* Only where a mouse can hover; on phones the card keeps its main photo. */}
+        {photos.length > 1 && (
+          <ul
+            ref={wheelScrollsSideways}
+            aria-hidden
+            className="mt-2 hidden snap-x gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [@media(hover:hover)]:flex [&::-webkit-scrollbar]:hidden"
+          >
+            {photos.map((src, i) => (
+              <li
+                key={src}
+                onMouseEnter={() => setShown(i)}
+                className={`relative aspect-square w-[calc((100%-1.625rem)/7.5)] shrink-0 snap-start overflow-hidden bg-[#ebebeb] after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:transition-colors after:duration-300 ${
+                  i === shown ? "after:bg-ink" : "after:bg-transparent"
+                }`}
+              >
+                <ProductImage src={src} alt="" fill sizes="48px" className="object-cover mix-blend-multiply" />
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="flex flex-col gap-1 pt-3">
           <h3 className="title-3 text-ink">{product.name}</h3>
           <p className="body-6 text-ink-soft">{t.categories[product.category]}</p>

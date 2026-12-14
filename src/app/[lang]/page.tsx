@@ -5,6 +5,7 @@ import { site } from "@/config/site";
 import { Hero } from "@/components/home/hero";
 import { Products } from "@/components/home/products";
 import { TaglineReveal } from "@/components/home/tagline-reveal";
+import { Layers } from "@/components/home/layers/layers";
 import { PopularProducts } from "@/components/home/popular-products";
 import { BrandFilm } from "@/components/home/brand-film";
 import { Collections } from "@/components/home/collections";
@@ -19,6 +20,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       <Hero hero={dict.hero} videoUrl={site.media.heroVideo} lang={lang} />
       <Products t={dict.products} lang={lang} />
       <TaglineReveal lines={dict.tagline.lines} />
+      <Layers t={dict.layers} lang={lang} />
       <PopularProducts t={dict.popular} catalogT={dict.catalog} lang={lang} />
       <BrandFilm
         t={dict.film}

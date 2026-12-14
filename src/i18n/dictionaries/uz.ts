@@ -270,6 +270,23 @@ const uz = {
   tagline: {
     lines: ["Tabiiy materiallar.", "Zararli moddalarsiz.", "Har bir taomda sog‘liq."],
   },
+  layers: {
+    eyebrow: "Ichida nima bor",
+    title: "Qozonni qatlamlarga ajratamiz",
+    hint: "Pastga suring",
+    stepOf: "{n} / {total}",
+    steps: {
+      knob: { name: "Yog‘och tutqich", body: "Tabiiy yog‘ochdan. Qopqoqni ushlash qulay." },
+      lid: { name: "Shisha qopqoq", body: "Qopqoqni ochmasdan taom qanday pishayotganini ko‘rasiz." },
+      coating: {
+        name: "PFAS siz keramik qoplama",
+        body: "Zararli moddalarsiz. Neoflam 2008 yildan beri keramik qoplamali idishlar bo‘yicha yetakchi.",
+      },
+      body: { name: "Korpus", body: "Keramik qoplama shu asosga surtiladi. Bir necha rangda bor." },
+    },
+    outro: "Har bir qatlam sog‘lom taom uchun. Endi o‘zingizga mosini tanlang.",
+    cta: "Qozonlarni ko‘rish",
+  },
   popular: {
     eyebrow: "Ko‘p sotilgan",
     title: "Ommabop mahsulotlar",

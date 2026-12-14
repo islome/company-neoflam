@@ -272,6 +272,23 @@ const en: Dictionary = {
   tagline: {
     lines: ["Natural materials.", "Nothing harmful.", "Health in every meal."],
   },
+  layers: {
+    eyebrow: "What’s inside",
+    title: "Taking a pot apart, layer by layer",
+    hint: "Scroll down",
+    stepOf: "{n} / {total}",
+    steps: {
+      knob: { name: "Wooden knob", body: "Natural wood, easy to grip." },
+      lid: { name: "Glass lid", body: "Watch your food cook without lifting the lid." },
+      coating: {
+        name: "Ceramic coating, free of PFAS",
+        body: "Free of harmful substances. Neoflam has led ceramic coated cookware since 2008.",
+      },
+      body: { name: "Body", body: "The base the ceramic coating goes onto. Comes in several colours." },
+    },
+    outro: "Every layer is there for healthier meals. Now pick the one for your kitchen.",
+    cta: "See the pots",
+  },
   popular: {
     eyebrow: "Best sellers",
     title: "Popular products",
