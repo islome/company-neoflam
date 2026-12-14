@@ -271,18 +271,28 @@ const uz = {
     lines: ["Tabiiy materiallar.", "Zararli moddalarsiz.", "Har bir taomda sog‘liq."],
   },
   layers: {
-    eyebrow: "Ichida nima bor",
-    title: "Qozonni qatlamlarga ajratamiz",
+    eyebrow: "FIKA ichida nima bor",
+    title: "FIKA qozonini qatlamlarga ajratamiz",
     hint: "Pastga suring",
     stepOf: "{n} / {total}",
     steps: {
-      knob: { name: "Yog‘och tutqich", body: "Tabiiy yog‘ochdan. Qopqoqni ushlash qulay." },
-      lid: { name: "Shisha qopqoq", body: "Qopqoqni ochmasdan taom qanday pishayotganini ko‘rasiz." },
+      knob: { name: "Yog‘och tutqich", body: "Yog‘ochning tabiiy teksturasi saqlangan. Qopqoqni ushlash qulay." },
+      lid: {
+        name: "Silikon chetli shisha qopqoq",
+        body: "Qopqoq cheti silikondan: qopqoq va qozon zich yopiladi. Taomni ochmasdan ko‘rasiz.",
+      },
       coating: {
         name: "PFAS siz keramik qoplama",
         body: "Zararli moddalarsiz. Neoflam 2008 yildan beri keramik qoplamali idishlar bo‘yicha yetakchi.",
       },
-      body: { name: "Korpus", body: "Keramik qoplama shu asosga surtiladi. Bir necha rangda bor." },
+      body: {
+        name: "Qum rangli korpus",
+        body: "Sahro qumidan ilhomlangan oq qum rangi. Tutqichlar korpus bilan choksiz birlashgan.",
+      },
+      base: {
+        name: "Induksion tub",
+        body: "Zangga chidamli tub. Gaz, elektr, galogen va induksion plitada ishlaydi.",
+      },
     },
     outro: "Har bir qatlam sog‘lom taom uchun. Endi o‘zingizga mosini tanlang.",
     cta: "Qozonlarni ko‘rish",

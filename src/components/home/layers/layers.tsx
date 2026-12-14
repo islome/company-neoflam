@@ -11,12 +11,18 @@ import type { Anchors, LayersScene, PartId } from "./layers-scene";
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /** Top to bottom, the order the camera passes the parts. */
-const STEPS: PartId[] = ["knob", "lid", "coating", "body"];
+const STEPS: PartId[] = ["knob", "lid", "coating", "body", "base"];
 /** Scroll progress where each step starts; the pot finishes opening just before the first. */
-const STEP_AT = [0.3, 0.46, 0.62, 0.78];
-const OUTRO_AT = 0.92;
+const STEP_AT = [0.3, 0.43, 0.56, 0.69, 0.82];
+const OUTRO_AT = 0.94;
 /** Pose used when the scene is drawn still (reduced motion): fully open, facing the viewer. */
 const STILL_PROGRESS = 0.34;
+/** Desktop scroll stage: the pot sits right of centre so its callout fits beside it. */
+const WIDE_FRAME = { centerX: 0.54, span: 0.5 };
+const WIDE_QUERY = "(min-width: 768px)";
+/** Callout card width (px) and the gap its leader line bends in before reaching it. */
+const CALLOUT_W = 264;
+const ELBOW = 28;
 
 type Props = { t: Dictionary["layers"]; lang: Locale };
 
@@ -35,14 +41,16 @@ export function Layers({ t, lang }: Props) {
   const track = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const markers = useRef<Partial<Record<PartId, HTMLSpanElement | null>>>({});
+  const callout = useRef<HTMLDivElement>(null);
+  const leader = useRef<SVGPathElement>(null);
   const scene = useRef<LayersScene | null>(null);
-  const [step, setStep] = useState(-1); // -1 intro, 0..3 parts, 4 outro
+  const [step, setStep] = useState(-1); // -1 intro, 0..4 parts, 5 outro
   const stepRef = useRef(-1);
   const progress = useRef(0);
 
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
 
-  const stepFor = (p: number) => (p >= OUTRO_AT ? 4 : STEP_AT.findLastIndex((at) => p >= at));
+  const stepFor = (p: number) => (p >= OUTRO_AT ? STEPS.length : STEP_AT.findLastIndex((at) => p >= at));
   const partFor = (s: number) => (s >= 0 && s < STEPS.length ? STEPS[s] : null);
 
   useMotionValueEvent(scrollYProgress, "change", (p) => {
@@ -66,6 +74,25 @@ export function Layers({ t, lang }: Props) {
       el.style.opacity = open && visible ? "1" : "0";
       el.dataset.active = String(!still && id === active);
     }
+    placeCallout(a, open ? active : null);
+  }
+
+  // Desktop: the active part's card sits at the stage's right edge, level with its marker, and a
+  // line runs from the marker out to it (with a bend when the card is held inside the stage).
+  function placeCallout(a: Anchors, active: PartId | null) {
+    const card = callout.current;
+    const path = leader.current;
+    const stage = canvas.current;
+    if (!card || !path || !stage) return;
+    const show = !!active && a[active].visible;
+    card.style.opacity = path.style.opacity = show ? "1" : "0";
+    if (!active || !show) return;
+    const { x, y } = a[active];
+    const half = card.offsetHeight / 2;
+    const cy = Math.min(Math.max(y, half + 16), stage.clientHeight - half - 16);
+    const left = stage.clientWidth - CALLOUT_W;
+    card.style.transform = `translate(${left}px, ${cy - half}px)`;
+    path.setAttribute("d", `M${x + 14} ${y} L${left - ELBOW} ${y} L${left - 8} ${cy}`);
   }
 
   // Load three.js and build the scene once the section is about one screen away.
@@ -79,14 +106,23 @@ export function Layers({ t, lang }: Props) {
         const { createLayersScene } = await import("./layers-scene");
         if (cancelled || !canvas.current) return;
         scene.current = createLayersScene(canvas.current, placeMarkers);
+        applyFrame();
         const p = still ? STILL_PROGRESS : progress.current;
         scene.current.setProgress(p, still ? null : partFor(stepFor(p)));
       },
       { rootMargin: "100% 0px" },
     );
     io.observe(section.current);
+    // Wide screens give the pot the whole stage, shifted right to leave room for its callout.
+    const wide = window.matchMedia(WIDE_QUERY);
+    function applyFrame() {
+      if (!still && wide.matches) scene.current?.setFrame(WIDE_FRAME.centerX, WIDE_FRAME.span);
+      else scene.current?.setFrame(0.5, 1);
+    }
+    wide.addEventListener("change", applyFrame);
     return () => {
       cancelled = true;
+      wide.removeEventListener("change", applyFrame);
       io.disconnect();
       scene.current?.dispose();
       scene.current = null;
@@ -108,7 +144,7 @@ export function Layers({ t, lang }: Props) {
         ))}
       </ol>
 
-      <div ref={track} className={still ? "" : "h-[460svh]"}>
+      <div ref={track} className={still ? "" : "h-[540svh]"}>
         <div className={still ? "py-24" : "sticky top-0 h-svh overflow-hidden"}>
           <div
             className={`relative mx-auto grid h-full max-w-6xl px-4 sm:px-6 ${
@@ -147,6 +183,7 @@ export function Layers({ t, lang }: Props) {
                     {current ? (
                       <motion.div
                         key={current}
+                        className="md:hidden"
                         initial={{ opacity: 0, y: 16 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -12 }}
@@ -158,7 +195,7 @@ export function Layers({ t, lang }: Props) {
                         <p className="title-1 mt-3 text-white">{t.steps[current].name}</p>
                         <p className="body-3 mt-2 max-w-[420px] text-white/70">{t.steps[current].body}</p>
                       </motion.div>
-                    ) : step === 4 ? (
+                    ) : step === STEPS.length ? (
                       <motion.div
                         key="outro"
                         initial={{ opacity: 0, y: 16 }}
@@ -200,10 +237,10 @@ export function Layers({ t, lang }: Props) {
 
               <Link
                 href={`/${lang}/products?type=pots`}
-                tabIndex={still || step === 4 ? undefined : -1}
-                aria-hidden={still || step === 4 ? undefined : true}
+                tabIndex={still || step === STEPS.length ? undefined : -1}
+                aria-hidden={still || step === STEPS.length ? undefined : true}
                 className={`button-md group mt-8 inline-flex w-fit items-center gap-2 rounded-full bg-white px-6 py-3 text-ink transition-[background-color,transform,opacity] duration-300 hover:bg-white/90 active:scale-[0.98] ${
-                  still || step === 4 ? "" : "pointer-events-none opacity-0"
+                  still || step === STEPS.length ? "" : "pointer-events-none opacity-0"
                 }`}
               >
                 {t.cta}
@@ -218,11 +255,51 @@ export function Layers({ t, lang }: Props) {
                 className={
                   still
                     ? "relative h-[420px] md:h-[520px]"
-                    : "absolute inset-x-0 top-0 h-[56%] [mask-image:linear-gradient(to_bottom,#000_78%,transparent)] md:relative md:inset-auto md:h-full md:[mask-image:none]"
+                    : "absolute inset-x-0 top-0 h-[56%] [mask-image:linear-gradient(to_bottom,#000_78%,transparent)] md:inset-0 md:h-full md:[mask-image:none]"
                 }
               >
-                <div className="pointer-events-none absolute inset-[10%] rounded-full bg-[radial-gradient(closest-side,rgba(199,23,33,0.18),transparent)]" />
+                <div
+                  className={`pointer-events-none absolute rounded-full bg-[radial-gradient(closest-side,rgba(199,23,33,0.18),transparent)] ${
+                    still ? "inset-[10%]" : "inset-[10%] md:inset-y-[8%] md:right-[22%] md:left-[34%]"
+                  }`}
+                />
                 <canvas ref={canvas} className="relative size-full" />
+                {!still && (
+                  <>
+                    <svg className="pointer-events-none absolute inset-0 size-full overflow-visible max-md:hidden">
+                      <path
+                        ref={leader}
+                        style={{ opacity: 0 }}
+                        fill="none"
+                        className="stroke-brand transition-opacity duration-300"
+                        strokeWidth={1.5}
+                      />
+                    </svg>
+                    <div
+                      ref={callout}
+                      style={{ opacity: 0, width: CALLOUT_W }}
+                      className="pointer-events-none absolute top-0 left-0 rounded-2xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur-md transition-opacity duration-300 max-md:hidden"
+                    >
+                      <AnimatePresence mode="wait" initial={false}>
+                        {current && (
+                          <motion.div
+                            key={current}
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -6 }}
+                            transition={{ duration: 0.35, ease: EASE }}
+                          >
+                            <p className="caption-3 text-white/50 tabular-nums">
+                              {t.stepOf.replace("{n}", String(step + 1)).replace("{total}", String(STEPS.length))}
+                            </p>
+                            <p className="title-2 mt-2 text-white">{t.steps[current].name}</p>
+                            <p className="body-3 mt-1.5 text-white/70">{t.steps[current].body}</p>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  </>
+                )}
                 {STEPS.map((id, i) => (
                   <span
                     key={id}

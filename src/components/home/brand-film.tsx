@@ -33,7 +33,7 @@ export function BrandFilm({ t, a11y, cover, src }: Props) {
         <Image src={cover} alt="" fill sizes="100vw" className="object-cover" />
         <div className="absolute inset-0 bg-ink/40" />
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-8 px-6 text-center">
-          <h2 id="film-title" className="heading-4 md:heading-2 max-w-[680px] text-white">
+          <h2 id="film-title" className="heading-4 md:heading-2 max-w-170 text-white">
             {t.titleLines.map((l) => (
               <span key={l} className="block">
                 {l}
@@ -64,7 +64,7 @@ export function BrandFilm({ t, a11y, cover, src }: Props) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3, ease: EASE }}
-            className="fixed inset-0 z-[60] flex h-svh w-screen items-center justify-center bg-black"
+            className="fixed inset-0 z-60 flex h-svh w-screen items-center justify-center bg-black"
             onClick={() => setOpen(false)}
           >
             <button

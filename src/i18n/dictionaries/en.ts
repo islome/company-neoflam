@@ -273,18 +273,28 @@ const en: Dictionary = {
     lines: ["Natural materials.", "Nothing harmful.", "Health in every meal."],
   },
   layers: {
-    eyebrow: "What’s inside",
-    title: "Taking a pot apart, layer by layer",
+    eyebrow: "Inside FIKA",
+    title: "Taking a FIKA pot apart, layer by layer",
     hint: "Scroll down",
     stepOf: "{n} / {total}",
     steps: {
-      knob: { name: "Wooden knob", body: "Natural wood, easy to grip." },
-      lid: { name: "Glass lid", body: "Watch your food cook without lifting the lid." },
+      knob: { name: "Wooden knob", body: "Keeps the natural texture of the wood. Easy to grip." },
+      lid: {
+        name: "Glass lid with a silicone rim",
+        body: "The silicone edge seals the lid to the pot. Watch your food cook without lifting it.",
+      },
       coating: {
         name: "Ceramic coating, free of PFAS",
         body: "Free of harmful substances. Neoflam has led ceramic coated cookware since 2008.",
       },
-      body: { name: "Body", body: "The base the ceramic coating goes onto. Comes in several colours." },
+      body: {
+        name: "Sand coloured body",
+        body: "Off white like Sahara sand. The handles flow into the body with no seam.",
+      },
+      base: {
+        name: "Induction base",
+        body: "Anti corrosion base. Works on gas, electric, halogen and induction hobs.",
+      },
     },
     outro: "Every layer is there for healthier meals. Now pick the one for your kitchen.",
     cta: "See the pots",
