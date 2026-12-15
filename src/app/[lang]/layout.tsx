@@ -87,7 +87,7 @@ export default async function RootLayout({
         <SiteHeader lang={lang} nav={dict.nav} a11y={dict.a11y} shop={dict.shop} mini={dict.mini} />
         <BagToast lang={lang} t={dict.shop} />
         {children}
-        <SiteFooter t={dict.footer} />
+        <SiteFooter t={dict.footer} lang={lang} />
       </body>
     </html>
   );

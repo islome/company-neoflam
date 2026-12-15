@@ -1,24 +1,46 @@
 import {
   ArrowUp,
   ArrowUpRight,
+  EnvelopeSimple,
   FacebookLogo,
   InstagramLogo,
-  YoutubeLogo,
+  MapPin,
+  Phone,
+  TelegramLogo,
 } from "@phosphor-icons/react/dist/ssr";
+import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
 import { site } from "@/config/site";
 import { Logo } from "./logo";
 
-export function SiteFooter({ t }: { t: Dictionary["footer"] }) {
+type T = Dictionary["footer"];
+
+const link = "rounded-sm underline-offset-4 transition-opacity duration-300 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+
+/** A page on neoflam.uz in the visitor's language (company and legal pages this site doesn't have yet). */
+const neoflamUz = (lang: Locale, page: keyof typeof site.links.pages) =>
+  `${site.links.neoflamUz}/${lang}/${site.links.pages[page]}`;
+
+export function SiteFooter({ t, lang }: { t: T; lang: Locale }) {
   const social = [
     { href: site.links.social.instagram, label: "Instagram", icon: InstagramLogo },
+    { href: site.links.social.telegram, label: "Telegram", icon: TelegramLogo },
     { href: site.links.social.facebook, label: "Facebook", icon: FacebookLogo },
-    { href: site.links.social.youtube, label: "YouTube", icon: YoutubeLogo },
   ];
+  const company = [
+    { page: "certificates", label: t.certificates },
+    { page: "blog", label: t.blog },
+    { page: "partners", label: t.partners },
+  ] as const;
+  const legal = [
+    { page: "privacy", label: t.privacy },
+    { page: "terms", label: t.terms },
+    { page: "dataPolicy", label: t.dataPolicy },
+  ] as const;
 
   return (
     <footer className="bg-brand text-white">
-      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+      <div className="mx-auto max-w-[1392px] px-4 py-16 sm:px-8">
         <div className="flex items-center justify-between gap-6">
           <Logo className="h-6 w-auto text-white" />
           <a
@@ -30,22 +52,47 @@ export function SiteFooter({ t }: { t: Dictionary["footer"] }) {
           </a>
         </div>
 
-        <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-12 grid gap-10 sm:grid-cols-2 lg:flex lg:justify-between lg:gap-20">
           <div>
-            <h2 className="caption-3 text-white/70">{t.branch}</h2>
-            <address className="body-6 mt-4 flex flex-col gap-1 not-italic">
-              <span>{site.branch.address}</span>
-              <span>{site.branch.phone}</span>
-              <span>{site.branch.email}</span>
+            <h2 className="caption-3 text-white/70">{t.contact}</h2>
+            <address className="body-6 mt-4 flex flex-col gap-3 not-italic">
+              <a href={site.branch.phoneHref} className={`${link} title-4 inline-flex items-center gap-2 self-start`}>
+                <Phone weight="fill" className="size-4 shrink-0" aria-hidden />
+                {site.branch.phone}
+              </a>
+              <a href={`mailto:${site.branch.email}`} className={`${link} inline-flex items-center gap-2 self-start whitespace-nowrap`}>
+                <EnvelopeSimple weight="fill" className="size-4 shrink-0" aria-hidden />
+                {site.branch.email}
+              </a>
+              <a
+                href={site.branch.map}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${link} inline-flex items-start gap-2 self-start`}
+              >
+                <MapPin weight="fill" className="mt-0.5 size-4 shrink-0" aria-hidden />
+                {t.address}
+              </a>
+              <span className="pl-6 text-white/70">{t.hours}</span>
             </address>
           </div>
-          <div>
-            <h2 className="caption-3 text-white/70">{t.hq}</h2>
-            <address className="body-6 mt-4 flex flex-col gap-1 not-italic">
-              <span>{site.headquarters.company}</span>
-              <span>{site.headquarters.address}</span>
-            </address>
-          </div>
+
+          <nav aria-labelledby="footer-company">
+            <h2 id="footer-company" className="caption-3 text-white/70">
+              {t.company}
+            </h2>
+            <ul className="body-6 mt-4 flex flex-col gap-3">
+              {company.map(({ page, label }) => (
+                <li key={page}>
+                  <a href={neoflamUz(lang, page)} target="_blank" rel="noopener noreferrer" className={`${link} inline-flex items-center gap-1`}>
+                    {label}
+                    <ArrowUpRight weight="bold" className="size-3.5" aria-hidden />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
           <div>
             <h2 className="caption-3 text-white/70">{t.follow}</h2>
             <ul className="mt-4 flex gap-2">
@@ -56,7 +103,7 @@ export function SiteFooter({ t }: { t: Dictionary["footer"] }) {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={label}
-                    className="flex size-10 items-center justify-center rounded-full bg-white/10 transition-colors duration-300 hover:bg-white/20 active:scale-[0.98]"
+                    className="flex size-10 items-center justify-center rounded-full bg-white/10 transition-colors duration-300 hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-[0.98]"
                   >
                     <Icon weight="fill" className="size-5" />
                   </a>
@@ -64,22 +111,24 @@ export function SiteFooter({ t }: { t: Dictionary["footer"] }) {
               ))}
             </ul>
           </div>
-          <div className="flex flex-col items-start gap-2">
-            <a
-              href={site.links.global}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="title-4 inline-flex items-center gap-1 rounded-sm hover:underline"
-            >
-              {t.global}
-              <ArrowUpRight weight="bold" className="size-4" />
-            </a>
-          </div>
+
         </div>
 
-        <p className="caption-5 mt-12 border-t border-white/20 pt-6 text-white/70">
-          © {t.rights}
-        </p>
+        <div className="caption-5 mt-12 flex flex-col gap-4 border-t border-white/20 pt-6 text-white/70 lg:flex-row lg:items-start lg:justify-between">
+          <div className="flex flex-col gap-1">
+            <p>© {t.rights}</p>
+            <p>{t.distributor}</p>
+          </div>
+          <ul className="flex flex-wrap gap-x-6 gap-y-2">
+            {legal.map(({ page, label }) => (
+              <li key={page}>
+                <a href={neoflamUz(lang, page)} target="_blank" rel="noopener noreferrer" className={`${link} hover:text-white`}>
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </footer>
   );

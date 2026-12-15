@@ -82,17 +82,17 @@ export const site = {
   name: "Neoflam Uzbekistan",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
 
+  /**
+   * Office contacts, from https://neoflam.uz/en/contacts (December 2026). The written address and the office
+   * hours are in the dictionaries (footer.address, footer.hours) because they differ by language.
+   */
   branch: {
-    address: "{{Tashkent office address}}",
-    phone: "{{+998 phone}}",
-    email: "{{email}}",
+    phone: "+998 33 455 50 50",
+    phoneHref: "tel:+998334555050",
+    email: "neoflamuzbekistan@gmail.com",
+    map: "https://maps.google.com/?q=Tashkent+Buyuk+Ipak+Yuli+47",
   },
 
-  headquarters: {
-    company: "Neoflam Inc.",
-    address:
-      "1, Gieopdosi-ro, Jijeong-myeon, Wonju-si, Gangwon-do, Republic of Korea",
-  },
 
   media: {
     /**
@@ -106,11 +106,26 @@ export const site = {
   },
 
   links: {
-    global: "https://neoflam.com/en",
+    /** Where the small logo in the top bar leads. Empty for now: the logo shows without a link. */
+    global: null as string | null,
+    /** Neoflam Uzbekistan's own accounts, as linked from neoflam.uz. (Its YouTube link was dead, so none.) */
     social: {
-      instagram: "https://www.instagram.com/neoflam_korea/",
-      facebook: "https://www.facebook.com/neoflamkorea",
-      youtube: "https://www.youtube.com/channel/UCGBHqrr5vgPh8lbckTwvbXw",
+      instagram: "https://www.instagram.com/neoflam_uzbekistan/",
+      telegram: "https://t.me/neoflam_uz",
+      facebook: "https://www.facebook.com/profile.php?id=61581629557742",
+    },
+    /**
+     * Company and legal pages that live on neoflam.uz, linked in the visitor's language
+     * (`${neoflamUz}/${lang}/${path}`). Move a page here and point its link at it when this site gets its own.
+     */
+    neoflamUz: "https://neoflam.uz",
+    pages: {
+      certificates: "certificates",
+      blog: "blog",
+      partners: "partners",
+      privacy: "privacy",
+      terms: "terms",
+      dataPolicy: "data-policy",
     },
   },
 } as const;
