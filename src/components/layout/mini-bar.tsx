@@ -20,7 +20,7 @@ type Props = {
   storesCurrent: boolean;
 };
 
-/** Slim utility bar above the main header: global site, store finder, language and profile. Tablet and desktop only; on phones these live in the menu. */
+/** Slim utility bar above the main header: small logo (a link when site.links.global is set), store finder, language and profile. Tablet and desktop only; on phones these live in the menu. */
 export function MiniBar({ lang, t, languageLabel, swapLocale, fixed, visible, profileCurrent, storesCurrent }: Props) {
   const sep = <span aria-hidden className="h-3 w-px bg-ink/20" />;
 
@@ -32,15 +32,22 @@ export function MiniBar({ lang, t, languageLabel, swapLocale, fixed, visible, pr
       } z-[51] hidden h-9 bg-mist md:block transition-[translate,opacity] duration-500 ${fixed && !visible ? "-translate-y-full opacity-0" : ""}`}
     >
       <div className="mx-auto flex h-full max-w-screen-2xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-12">
-        <a
-          href={site.links.global}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={t.global}
-          className="inline-flex items-center rounded-sm text-ink transition-opacity duration-300 hover:opacity-60"
-        >
-          <Logo title={t.global} className="h-2.5 w-auto" />
-        </a>
+        {site.links.global ? (
+          <a
+            href={site.links.global}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t.global}
+            className="inline-flex items-center rounded-sm text-ink transition-opacity duration-300 hover:opacity-60"
+          >
+            <Logo title={t.global} className="h-2.5 w-auto" />
+          </a>
+        ) : (
+          // No link set: the logo is just decoration (the header logo below already names the site).
+          <span aria-hidden className="inline-flex items-center text-ink">
+            <Logo className="h-2.5 w-auto" />
+          </span>
+        )}
 
         <nav aria-label={t.profile} className="flex items-center gap-3">
           <Link
