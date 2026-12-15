@@ -2,14 +2,15 @@
 
 import { ProductImage } from "@/components/ui/product-image";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Cube, CaretLeft, CaretRight, Scan } from "@phosphor-icons/react";
+import { ArrowsOut, Cube, CaretLeft, CaretRight, Scan } from "@phosphor-icons/react";
 import type { GalleryImage } from "@/data/gallery";
 import type { ColorKey } from "@/data/catalog";
 import type { ViewerModel } from "@/data/models";
 import { ProductModelViewer, type ModelLabels } from "./product-model";
 import { useProductSelection } from "./product-selection";
+import { GALLERY_SIZES, PhotoPreview, type PreviewLabels } from "./photo-preview";
 
-type Labels = { prev: string; next: string; showImage: string; photos: string };
+type Labels = PreviewLabels & { photos: string; expand: string };
 type Model3D = {
   model: ViewerModel;
   labels: ModelLabels & { tab: string; show: string };
@@ -32,7 +33,8 @@ function useCoarsePointer() {
 
 /**
  * Product stage: swipeable photos with a counter and arrows, a row of thumbnails underneath,
- * and (when the product has a model) a Photos / 3D / AR switch on the stage.
+ * and (when the product has a model) a Photos / 3D / AR switch on the stage. A click on a photo (or the
+ * expand button) opens it full screen with zoom.
  */
 export function HeroGallery({
   images,
@@ -47,6 +49,7 @@ export function HeroGallery({
 }) {
   const [index, setIndex] = useState(0);
   const [mode, setMode] = useState<Mode>("photos");
+  const [preview, setPreview] = useState<number | null>(null);
   const track = useRef<HTMLDivElement>(null);
   const { color } = useProductSelection();
   const touch = useCoarsePointer();
@@ -97,13 +100,18 @@ export function HeroGallery({
           className="flex aspect-square snap-x snap-mandatory overflow-x-auto rounded-lg bg-[#ebebeb] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {images.map((img, i) => (
-            <div key={img.src} data-index={i} className="relative isolate w-full shrink-0 snap-center">
+            <div
+              key={img.src}
+              data-index={i}
+              onClick={() => setPreview(i)}
+              className="relative isolate w-full shrink-0 cursor-zoom-in snap-center"
+            >
               <ProductImage
                 src={img.src}
                 alt={`${name} ${i + 1}`}
                 fill
                 preload={i === 0}
-                sizes="(min-width: 1280px) 600px, (min-width: 1024px) 540px, 100vw"
+                sizes={GALLERY_SIZES}
                 // Silver backdrop: white photo backgrounds blend into the stage.
                 className={`mix-blend-multiply ${img.fit === "cover" ? "object-cover" : "object-contain"}`}
               />
@@ -145,6 +153,17 @@ export function HeroGallery({
               </button>
             ))}
           </div>
+        )}
+
+        {mode === "photos" && (
+          <button
+            type="button"
+            onClick={() => setPreview(index)}
+            aria-label={labels.expand}
+            className="absolute top-4 right-4 flex size-9 items-center justify-center rounded-full bg-white text-ink shadow-[0_2px_8px_rgba(20,20,20,0.12)] transition-[opacity,transform] duration-300 hover:opacity-80 active:scale-[0.98]"
+          >
+            <ArrowsOut weight="bold" className="size-4" />
+          </button>
         )}
 
         {mode === "photos" && images.length > 1 && (
@@ -195,6 +214,20 @@ export function HeroGallery({
             );
           })}
         </ul>
+      )}
+
+      {preview !== null && (
+        <PhotoPreview
+          images={images}
+          name={name}
+          start={preview}
+          labels={labels}
+          onClose={(i) => {
+            setPreview(null);
+            // Leave the page gallery on the photo looked at last.
+            if (i !== index) go(i);
+          }}
+        />
       )}
     </div>
   );

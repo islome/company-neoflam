@@ -7,6 +7,7 @@ import { getProducts } from "@/lib/catalog/products";
 import { getStores } from "@/lib/stores";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import type { BagItem } from "@/lib/shop-store";
+import type { Product } from "@/data/catalog";
 import {
   type AppliedCode,
   type Draft,
@@ -109,9 +110,38 @@ export async function placeOrder(input: {
       qty,
       unit_price_uzs: product.price,
       line_total_uzs: product.price * qty,
+      offer_slug: product.offer?.slug ?? null,
+      original_unit_price_uzs: product.listPrice ?? null,
+      is_gift: false,
     });
   }
   if (items.length === 0) return { ok: false, error: "empty" };
+
+  // Free gifts from running offers: one per item bought, as their own 0 so‘m lines so staff pack them.
+  const gifts = new Map<string, { offer: NonNullable<Product["offer"]>; qty: number }>();
+  for (const i of items) {
+    const offer = bySlug.get(i.product_slug)?.offer;
+    if (offer?.kind !== "gift" || !offer.gift) continue;
+    const g = gifts.get(offer.slug) ?? { offer, qty: 0 };
+    g.qty += i.qty;
+    gifts.set(offer.slug, g);
+  }
+  for (const { offer, qty: total } of gifts.values()) {
+    // Order lines hold 1 to 10, so a bigger gift count is split over several lines.
+    for (let left = total; left > 0; left -= MAX_QTY) items.push({
+      product_slug: `gift:${offer.slug}`,
+      product_name: offer.gift!.name.uz,
+      variant_index: null,
+      variant: null,
+      color: null,
+      qty: Math.min(left, MAX_QTY),
+      unit_price_uzs: 0,
+      line_total_uzs: 0,
+      offer_slug: offer.slug,
+      original_unit_price_uzs: null,
+      is_gift: true,
+    });
+  }
   const subtotal = items.reduce((n, i) => n + i.line_total_uzs, 0);
 
   // Codes are looked up again; one that no longer exists stops the order rather than silently changing the total.

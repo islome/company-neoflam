@@ -38,11 +38,12 @@ export function SiteHeader({ lang, nav, a11y, shop, mini }: Props) {
     return () => io.disconnect();
   }, [pathname]);
 
-  // Products and stores are pages of their own; the other two scroll to home page sections.
+  // Products, offers and stores are pages of their own; the other two scroll to home page sections.
   const links = [
     { id: "products", label: nav.products, href: `/${lang}/products` },
     { id: "popular", label: nav.popular, href: `/${lang}#popular` },
     { id: "collections", label: nav.collections, href: `/${lang}#collections` },
+    { id: "offers", label: nav.offers, href: `/${lang}/offers` },
     { id: "stores", label: nav.stores, href: `/${lang}/stores` },
   ];
 
@@ -71,10 +72,17 @@ export function SiteHeader({ lang, nav, a11y, shop, mini }: Props) {
 
   const onProductsPage = /^\/(uz|ru|en)\/products(\/|$)/.test(pathname);
   const onStoresPage = pathname.endsWith("/stores");
+  const onOffersPage = /^\/(uz|ru|en)\/offers(\/|$)/.test(pathname);
   // Product pages keep only their filter bar pinned, so the header scrolls away with the page.
-  const inFlow = /^\/(uz|ru|en)\/(products|collections|bag|checkout|favorites|account|stores)(\/|$)/.test(pathname);
+  const inFlow = /^\/(uz|ru|en)\/(products|collections|offers|bag|checkout|favorites|account|stores)(\/|$)/.test(pathname);
   const isCurrent = (id: string) =>
-    onProductsPage ? id === "products" : onStoresPage ? id === "stores" : id !== "products" && active === id;
+    onProductsPage
+      ? id === "products"
+      : onStoresPage
+        ? id === "stores"
+        : onOffersPage
+          ? id === "offers"
+          : id !== "products" && id !== "offers" && active === id;
   const swapLocale = (l: Locale) => pathname.replace(/^\/(uz|ru|en)/, `/${l}`);
 
   // On floating header pages the main header drops below the mini bar while it is visible.

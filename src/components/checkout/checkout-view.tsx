@@ -12,6 +12,7 @@ import { deviceId, shop, useShop } from "@/lib/shop-store";
 import { formatPrice } from "@/lib/catalog/format-price";
 import { sizeLabel } from "@/lib/catalog/variant-label";
 import { ProductImage } from "@/components/ui/product-image";
+import { GiftLine, OfferPrice } from "@/components/offers/offer-bits";
 import {
   type Draft,
   type FieldKey,
@@ -533,8 +534,9 @@ function CheckoutForm({
                       )}
                       <p>{t.qty.replace("{n}", String(item.qty))}</p>
                       <p className="title-4 mt-1 text-ink">
-                        {product.price === null ? catalog.priceSoon : formatPrice(product.price * item.qty, catalog)}
+                        <OfferPrice product={product} t={catalog} qty={item.qty} />
                       </p>
+                      <GiftLine offer={product.offer} qty={item.qty} t={catalog} lang={lang} />
                     </div>
                   </li>
                 );

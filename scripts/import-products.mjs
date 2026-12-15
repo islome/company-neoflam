@@ -4,6 +4,7 @@
  *   node scripts/import-products.mjs            # dry run: prints what it would save
  *   node scripts/import-products.mjs --write    # saves (insert new slugs, update existing ones)
  *   node scripts/import-products.mjs --write --site=https://neoflam.uz   # also refreshes that site
+ *   node scripts/import-products.mjs --write --photos-only   # only refreshes photos; names, prices etc. untouched
  *
  * After saving it asks the site (default http://localhost:3000) to refresh its cached product list via
  * /api/revalidate/products, signed with the service role key (the key itself is never sent).
@@ -16,10 +17,14 @@
  * - tagline: the API's short description in each language.
  * - collection: the API's "Series" spec ("FIKA", "Bien", "Perfect Seal"); drives the home page collections.
  * - category / type / colours / feature tags: read from the product's own title, specs and features.
- * - image: the main photo; gallery: the other photos. With --write each photo is shrunk to a WebP (longest side
- *   1600 px) and stored in our product-images bucket under api/, because the API's 1-2 MB PNGs were too slow
- *   to resize on the fly. Photos already stored are not downloaded again.
+ * - image: the main photo; gallery: the other photos. With --write each photo is saved as a high-quality WebP
+ *   (longest side 2000 px, quality 92) in our product-images bucket under api/, because the API's 1-17 MB PNGs
+ *   were too slow to resize on the fly. Photos already stored are not downloaded again. The site then sends them
+ *   at quality 90 (see ProductImage). Bump PHOTO_VERSION to store every photo again with new settings.
  * - Products without any photo are saved hidden, to be switched on in the Studio once they have one.
+ * - Photos picked by hand win: when a product's main photo in Supabase is not one this script stored (it lives
+ *   outside product-images/api/, e.g. uploaded in the Studio or swapped in for better quality), its photos are
+ *   kept as they are and only the other fields are updated.
  */
 import { createHash, createHmac } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
@@ -28,6 +33,7 @@ import sharp from "sharp";
 const API = "https://api.neoflam.uz/api/v1/products?per_page=100";
 const LOCALES = ["en", "ru", "uz"];
 const write = process.argv.includes("--write");
+const photosOnly = process.argv.includes("--photos-only");
 const site = (process.argv.find((a) => a.startsWith("--site="))?.slice(7) ?? "http://localhost:3000").replace(/\/$/, "");
 
 process.loadEnvFile(".env.local");
@@ -42,6 +48,12 @@ async function fetchCatalog(lang) {
 
 const BUCKET = "product-images";
 const FOLDER = "api";
+/**
+ * Part of each stored file name. Bump it when the conversion below changes: the new names make every photo
+ * convert again, and browsers and the image optimizer can't serve an old cached copy under a new name.
+ * v1 (no suffix): 1600 px, quality 82. v2: 2000 px, quality 92.
+ */
+const PHOTO_VERSION = "v2";
 
 /** Runs `fn` over `items`, at most `limit` at a time. */
 async function pool(items, limit, fn) {
@@ -59,8 +71,9 @@ async function pool(items, limit, fn) {
 }
 
 /**
- * Copies every photo into our bucket as a small WebP and returns a map from API URL to our public URL.
- * The file name comes from the API URL, so a photo is only converted once; failed photos are left out.
+ * Copies every photo into our bucket as a WebP and returns a map from API URL to our public URL.
+ * The file name comes from the API URL, so a photo is only converted once. A photo that fails falls back to an
+ * older stored copy when there is one, otherwise it is left out.
  */
 async function storePhotos(supabase, urls) {
   const { data: existing, error } = await supabase.storage.from(BUCKET).list(FOLDER, { limit: 10000 });
@@ -73,16 +86,22 @@ async function storePhotos(supabase, urls) {
   let after = 0;
   const failed = [];
   const pairs = await pool(urls, 6, async (url) => {
-    const name = `${createHash("sha1").update(url).digest("hex").slice(0, 20)}.webp`;
+    const hash = createHash("sha1").update(url).digest("hex").slice(0, 20);
+    const name = `${hash}-${PHOTO_VERSION}.webp`;
+    const older = `${hash}.webp`;
     if (stored.has(name)) return [url, publicUrl(name)];
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(60_000) });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const original = Buffer.from(await res.arrayBuffer());
+      const download = async () => {
+        const res = await fetch(url, { signal: AbortSignal.timeout(90_000) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return Buffer.from(await res.arrayBuffer());
+      };
+      // Large originals sometimes time out once: try a second time before giving up.
+      const original = await download().catch(download);
       const webp = await sharp(original)
         .rotate()
-        .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
-        .webp({ quality: 82 })
+        .resize({ width: 2000, height: 2000, fit: "inside", withoutEnlargement: true })
+        .webp({ quality: 92, smartSubsample: true })
         .toBuffer();
       const { error: upError } = await supabase.storage
         .from(BUCKET)
@@ -93,8 +112,8 @@ async function storePhotos(supabase, urls) {
       after += webp.length;
       return [url, publicUrl(name)];
     } catch (e) {
-      failed.push(`${url} (${e instanceof Error ? e.message : e})`);
-      return [url, null];
+      failed.push(`${url} (${e instanceof Error ? e.message : e})${stored.has(older) ? ", kept the older copy" : ""}`);
+      return [url, stored.has(older) ? publicUrl(older) : null];
     }
   });
 
@@ -227,17 +246,48 @@ if (!write) {
     auth: { persistSession: false },
   });
 
-  const ours = await storePhotos(supabase, [...new Set(rows.flatMap((r) => [r.image_url, ...r.gallery]).filter(Boolean))]);
+  // Products whose photos were picked by hand (main photo not stored by this script) keep their photos.
+  const { data: current, error: currentError } = await supabase
+    .from("products")
+    .select("slug, image_url, gallery")
+    .in("slug", rows.map((r) => r.slug));
+  if (currentError) throw new Error(`Reading current photos failed: ${currentError.message}`);
+  const handPicked = new Map(
+    current.filter((c) => c.image_url && !c.image_url.includes(`/${BUCKET}/${FOLDER}/`)).map((c) => [c.slug, c]),
+  );
+  if (handPicked.size) console.log(`Keeping hand-picked photos for: ${[...handPicked.keys()].join(", ")}`);
+
+  const ours = await storePhotos(
+    supabase,
+    [...new Set(rows.filter((r) => !handPicked.has(r.slug)).flatMap((r) => [r.image_url, ...r.gallery]).filter(Boolean))],
+  );
   for (const r of rows) {
-    const list = [r.image_url, ...r.gallery].map((u) => ours.get(u)).filter(Boolean);
-    r.image_url = list[0] ?? "";
-    r.gallery = list.slice(1);
+    const kept = handPicked.get(r.slug);
+    if (kept) {
+      r.image_url = kept.image_url;
+      r.gallery = kept.gallery ?? [];
+    } else {
+      const list = [r.image_url, ...r.gallery].map((u) => ours.get(u)).filter(Boolean);
+      r.image_url = list[0] ?? "";
+      r.gallery = list.slice(1);
+    }
     r.is_active = Boolean(r.image_url);
   }
 
-  const { error } = await supabase.from("products").upsert(rows, { onConflict: "slug" });
-  if (error) throw new Error(`Saving failed: ${error.message}`);
-  console.log(`Saved ${rows.length} products.`);
+  if (photosOnly) {
+    // Only the photo columns of products that already exist, and never hand-picked ones.
+    const existing = new Set(current.map((c) => c.slug));
+    const targets = rows.filter((r) => existing.has(r.slug) && !handPicked.has(r.slug) && r.image_url);
+    for (const r of targets) {
+      const { error } = await supabase.from("products").update({ image_url: r.image_url, gallery: r.gallery }).eq("slug", r.slug);
+      if (error) throw new Error(`Saving photos of ${r.slug} failed: ${error.message}`);
+    }
+    console.log(`Updated photos of ${targets.length} products (other fields untouched).`);
+  } else {
+    const { error } = await supabase.from("products").upsert(rows, { onConflict: "slug" });
+    if (error) throw new Error(`Saving failed: ${error.message}`);
+    console.log(`Saved ${rows.length} products.`);
+  }
 
   const timestamp = String(Date.now());
   const signature = createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY).update(timestamp).digest("hex");

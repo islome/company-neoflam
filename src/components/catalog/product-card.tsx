@@ -6,7 +6,7 @@ import { useState } from "react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
 import type { Product } from "@/data/catalog";
-import { formatPrice } from "@/lib/catalog/format-price";
+import { OfferBadge, OfferPrice } from "@/components/offers/offer-bits";
 import { Swatch } from "./swatch";
 
 type T = Dictionary["catalog"];
@@ -81,6 +81,7 @@ export function ProductCard({
               />
             </span>
           )}
+          <OfferBadge product={product} t={t} lang={lang} />
         </div>
         {/* Only where a mouse can hover; on phones the card keeps its main photo. */}
         {photos.length > 1 && (
@@ -116,11 +117,7 @@ export function ProductCard({
             </p>
           )}
           <p className="title-3 mt-1 text-ink">
-            {product.price === null ? (
-              <span className="caption-1 text-ink-soft">{t.priceSoon}</span>
-            ) : (
-              formatPrice(product.price, t)
-            )}
+            <OfferPrice product={product} t={t} />
           </p>
         </div>
       </Link>
