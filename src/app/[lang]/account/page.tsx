@@ -19,7 +19,15 @@ export default async function AccountPage({ params }: PageProps<"/[lang]/account
 
   return (
     <main id="main">
-      <AccountView lang={lang} stores={stores} t={dict.account} shop={dict.shop} storesT={dict.stores} />
+      <AccountView
+        lang={lang}
+        stores={stores}
+        t={dict.account}
+        shop={dict.shop}
+        storesT={dict.stores}
+        catalog={dict.catalog}
+        detail={dict.detail}
+      />
     </main>
   );
 }

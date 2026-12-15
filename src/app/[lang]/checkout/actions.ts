@@ -205,10 +205,12 @@ export async function placeOrder(input: {
       throw itemsError;
     }
 
-    // Tie this browser's saved bag and favourites to the customer. Best effort: the order is already in.
+    // Tie the order and this browser's saved bag and favourites to the device (the profile page lists
+    // its orders by it) and to the customer. Best effort: the order is already in.
     const device = typeof input?.device === "string" && UUID.test(input.device) ? input.device : null;
     if (device) {
       const link = await Promise.all([
+        supabase.from("neoflam_orders").update({ device_id: device }).eq("id", order.id),
         supabase.from("neoflam_bag_items").update({ customer_id: customer.id }).eq("device_id", device),
         supabase.from("neoflam_favorites").update({ customer_id: customer.id }).eq("device_id", device),
       ]);
