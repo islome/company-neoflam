@@ -53,6 +53,31 @@ export const priceRanges = [
 ] as const;
 export type PriceKey = (typeof priceRanges)[number]["key"];
 
+/** A special offer, from the neoflam_offers table: a free gift with the product, or a discount. */
+export type Offer = {
+  slug: string;
+  kind: "gift" | "percent" | "amount";
+  productSlugs: string[];
+  /** kind "percent": how many percent off. */
+  percent: number | null;
+  /** kind "amount": so‘m off each item. */
+  amount: number | null;
+  /** kind "gift": what comes free with each item bought. */
+  gift: { name: Record<Locale, string>; image: string | null } | null;
+  title: Record<Locale, string>;
+  /** Heading on the offers page, when it should differ from `title`. */
+  pageTitle: Record<Locale, string> | null;
+  text: Record<Locale, string>;
+  /** Campaign photo for the home banner and the offers page. */
+  bannerImage: string | null;
+  /** Photo for the offer's card on the offers page (3:4); the page falls back to bannerImage. */
+  pageImage: string | null;
+  /** Round sticker (transparent image) for the top-right corner of product cards. */
+  badgeImage: string | null;
+  /** ISO time the offer ends, or null when it runs until switched off. */
+  endsAt: string | null;
+};
+
 export type Product = {
   slug: string;
   name: string;
@@ -76,4 +101,8 @@ export type Product = {
   variants?: Variant[];
   /** Collection (series) name, e.g. "FIKA" or "Bien". null for products outside a collection. */
   collection?: string | null;
+  /** The running offer on this product, if any. While a discount runs, `price` is the reduced price. */
+  offer?: Offer | null;
+  /** Price before the running discount (only set while one runs). */
+  listPrice?: number | null;
 };

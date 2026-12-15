@@ -10,7 +10,10 @@ import { useEffect, useState } from "react";
  * (the first resize of a large photo can time out). Use it like next/image with `fill`;
  * the parent provides the size and background.
  */
-export function ProductImage({ onError, alt, ...props }: ImageProps) {
+/** Product photos are sent at quality 90 (allowed in next.config.ts `images.qualities`), not the default 75. */
+const PRODUCT_QUALITY = 90;
+
+export function ProductImage({ onError, alt, quality = PRODUCT_QUALITY, ...props }: ImageProps) {
   // Per photo: failed once and waiting, trying again, or given up. A new src starts clean.
   const [state, setState] = useState<{ src: ImageProps["src"]; stage: "waiting" | "retrying" | "failed" } | null>(null);
   const stage = state?.src === props.src ? state.stage : null;
@@ -39,6 +42,7 @@ export function ProductImage({ onError, alt, ...props }: ImageProps) {
       key={stage ?? "first"}
       {...props}
       alt={alt}
+      quality={quality}
       onError={(e) => {
         setState({ src: props.src, stage: stage === "retrying" ? "failed" : "waiting" });
         onError?.(e);

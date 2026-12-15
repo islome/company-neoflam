@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import type { Product } from "@/data/catalog";
 import type { Variant } from "@/data/variants";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { applyOffers, getRunningOffers } from "./offers";
 
 type ProductRow = {
   slug: string;
@@ -45,11 +46,20 @@ const toProduct = (r: ProductRow): Product => ({
 });
 
 /**
- * The product catalog: active products from the Supabase `products` table, filled from the Neoflam API by
+ * The product catalog with running offers applied (gifts attached, discounted prices). See loadProducts and
+ * getRunningOffers for how each part is cached.
+ */
+export async function getProducts(): Promise<Product[]> {
+  const [products, offers] = await Promise.all([loadProducts(), getRunningOffers()]);
+  return applyOffers(products, offers);
+}
+
+/**
+ * Active products from the Supabase `products` table, filled from the Neoflam API by
  * scripts/import-products.mjs and edited in the Studio. Cached for hours; the Studio (on save) and the
  * import script (via /api/revalidate/products) refresh it.
  */
-export async function getProducts(): Promise<Product[]> {
+async function loadProducts(): Promise<Product[]> {
   "use cache";
   cacheLife("hours");
   cacheTag("products");

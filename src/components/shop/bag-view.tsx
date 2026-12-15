@@ -11,6 +11,7 @@ import { sizeLabel } from "@/lib/catalog/variant-label";
 import { ProductCard } from "@/components/catalog/product-card";
 import { formatPrice } from "@/lib/catalog/format-price";
 import { Related } from "@/components/product/related";
+import { GiftLine, OfferPrice } from "@/components/offers/offer-bits";
 import type { Store } from "@/config/site";
 import { PickupPicker } from "./pickup-picker";
 import { storeTitle } from "@/components/stores/store-locator";
@@ -104,13 +105,10 @@ export function BagView({ products, lang, t, catalog, detail, stores, storesT }:
                                 {detail.color}: {catalog.colors[item.color as keyof typeof catalog.colors]}
                               </p>
                             )}
+                            <GiftLine offer={product.offer} qty={item.qty} t={catalog} lang={lang} />
                           </div>
                           <p className="title-3 shrink-0 text-right text-ink">
-                            {product.price === null ? (
-                              <span className="caption-1 text-ink-soft">{catalog.priceSoon}</span>
-                            ) : (
-                              formatPrice(product.price * item.qty, catalog)
-                            )}
+                            <OfferPrice product={product} t={catalog} qty={item.qty} />
                           </p>
                         </div>
 

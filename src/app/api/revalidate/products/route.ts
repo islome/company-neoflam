@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { revalidateTag } from "next/cache";
 
 /**
- * Refreshes the cached product catalog after scripts/import-products.mjs writes to Supabase.
+ * Refreshes the cached product catalog and running offers after scripts/import-products.mjs writes to Supabase.
  *
  * The caller proves it holds SUPABASE_SERVICE_ROLE_KEY without sending it: it signs the current time
  * (x-signature = HMAC-SHA256(key, x-timestamp)), and the signature is accepted for five minutes.
@@ -25,5 +25,6 @@ export async function POST(request: Request) {
 
   // Drop the old list outright, so the next visit already shows what the import saved.
   revalidateTag("products", { expire: 0 });
+  revalidateTag("offers", { expire: 0 });
   return Response.json({ ok: true });
 }

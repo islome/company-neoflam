@@ -9,6 +9,7 @@ import { Layers } from "@/components/home/layers/layers";
 import { PopularProducts } from "@/components/home/popular-products";
 import { BrandFilm } from "@/components/home/brand-film";
 import { Collections } from "@/components/home/collections";
+import { OfferBanner } from "@/components/home/offer-banner";
 
 export default async function Home({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
@@ -19,6 +20,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
     <main id="main">
       <Hero hero={dict.hero} videoUrl={site.media.heroVideo} lang={lang} />
       <Products t={dict.products} lang={lang} />
+      <OfferBanner t={dict.offers} catalogT={dict.catalog} lang={lang} />
       <TaglineReveal lines={dict.tagline.lines} />
       <Layers t={dict.layers} lang={lang} />
       <PopularProducts t={dict.popular} catalogT={dict.catalog} lang={lang} />

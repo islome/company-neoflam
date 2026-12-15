@@ -12,6 +12,9 @@ const nextConfig: NextConfig = {
     globalNotFound: true,
   },
   images: {
+    // 75 for everything by default; 90 for product photos (ProductImage), where smooth ceramic surfaces and soft
+    // shadows show compression at 75.
+    qualities: [75, 90],
     // Brand imagery is served from the Neoflam global site for now.
     // Swap to local files in /public (or Supabase Storage) before launch.
     remotePatterns: [
