@@ -1,10 +1,11 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { syncShop } from "@/lib/shop-sync";
 
 /**
- * Guest bag and favourites, saved in this browser (localStorage).
- * Swap the persistence for Supabase once accounts exist; the hook API stays the same.
+ * Guest bag and favourites. This browser's localStorage is the source of truth; a copy goes to Supabase
+ * (neoflam_bag_items / neoflam_favorites) under an anonymous device id a moment after each change.
  */
 
 export type BagItem = {
@@ -28,6 +29,7 @@ export type AddedInfo = {
 type State = { bag: BagItem[]; favorites: string[]; pickup: string | null; lastAdded: AddedInfo | null };
 
 const KEY = "neoflam-shop-v1";
+const DEVICE_KEY = "neoflam-device-v1";
 const MAX_QTY = 10;
 const empty: State = { bag: [], favorites: [], pickup: null, lastAdded: null };
 
@@ -54,6 +56,38 @@ function load() {
   }
 }
 
+/** Random id for this browser, so its saved bag and favourites can be found again and tied to an order. */
+export function deviceId(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    let id = window.localStorage.getItem(DEVICE_KEY);
+    if (!id) {
+      id = crypto.randomUUID();
+      window.localStorage.setItem(DEVICE_KEY, id);
+    }
+    return id;
+  } catch {
+    return null;
+  }
+}
+
+let syncTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Send the bag and favourites to the database, batching quick changes (e.g. tapping + several times). */
+function scheduleSync() {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => {
+    const id = deviceId();
+    if (!id) return;
+    const bag = state.bag.map(({ slug, variant, color, qty }) => ({ slug, variant, color, qty }));
+    syncShop(id, bag, state.favorites).catch(() => {
+      // Offline or server error: the next change sends everything again.
+    });
+  }, 800);
+}
+
+let syncedOnce = false;
+
 function commit(next: State) {
   state = next;
   try {
@@ -62,10 +96,16 @@ function commit(next: State) {
     // Ignore write failures; state still lives in memory for this visit.
   }
   listeners.forEach((l) => l());
+  scheduleSync();
 }
 
 function subscribe(listener: () => void) {
   load();
+  // Bags saved before the database existed (or while offline) get sent once per visit.
+  if (!syncedOnce) {
+    syncedOnce = true;
+    if (state.bag.length || state.favorites.length) scheduleSync();
+  }
   listeners.add(listener);
   // Keep other tabs in sync.
   const onStorage = (e: StorageEvent) => {

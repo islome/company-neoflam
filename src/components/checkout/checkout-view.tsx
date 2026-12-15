@@ -8,7 +8,7 @@ import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
 import type { Product } from "@/data/catalog";
 import type { Store } from "@/config/site";
-import { shop, useShop } from "@/lib/shop-store";
+import { deviceId, shop, useShop } from "@/lib/shop-store";
 import { formatPrice } from "@/lib/catalog/format-price";
 import { sizeLabel } from "@/lib/catalog/variant-label";
 import { ProductImage } from "@/components/ui/product-image";
@@ -200,7 +200,7 @@ function CheckoutForm({
     startPlacing(async () => {
       setPlaceError(undefined);
       try {
-        const res = await placeOrder({ lang, draft, bag: lines.map((l) => l.item), pickup });
+        const res = await placeOrder({ lang, draft, bag: lines.map((l) => l.item), pickup, device: deviceId() });
         if (!res.ok) return setPlaceError(t.place.errors[res.error]);
         // Keep the contact and address for next time, but start the steps and codes fresh.
         saveDraft({ ...draft, done: false, paymentDone: false, payment: "", voucher: null, promo: null });

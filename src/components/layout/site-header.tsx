@@ -72,7 +72,7 @@ export function SiteHeader({ lang, nav, a11y, shop, mini }: Props) {
   const onProductsPage = /^\/(uz|ru|en)\/products(\/|$)/.test(pathname);
   const onStoresPage = pathname.endsWith("/stores");
   // Product pages keep only their filter bar pinned, so the header scrolls away with the page.
-  const inFlow = /^\/(uz|ru|en)\/(products|bag|checkout|favorites|account|stores)(\/|$)/.test(pathname);
+  const inFlow = /^\/(uz|ru|en)\/(products|collections|bag|checkout|favorites|account|stores)(\/|$)/.test(pathname);
   const isCurrent = (id: string) =>
     onProductsPage ? id === "products" : onStoresPage ? id === "stores" : id !== "products" && active === id;
   const swapLocale = (l: Locale) => pathname.replace(/^\/(uz|ru|en)/, `/${l}`);

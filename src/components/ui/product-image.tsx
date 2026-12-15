@@ -1,19 +1,30 @@
 "use client";
 
 import Image, { type ImageProps } from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 /**
  * next/image for product photos, with a friendly fallback: if the photo can't load
  * (weak connection, missing file), a 🥘 sits in the middle of the frame instead of
- * the browser's broken-image "?" icon. Use it like next/image with `fill`; the parent
- * provides the size and background.
+ * the browser's broken-image "?" icon. A failed photo gets one more try a moment later
+ * (the first resize of a large photo can time out). Use it like next/image with `fill`;
+ * the parent provides the size and background.
  */
 export function ProductImage({ onError, alt, ...props }: ImageProps) {
-  // Remember which src failed, so a new src gets a fresh try.
-  const [failed, setFailed] = useState<ImageProps["src"] | null>(null);
+  // Per photo: failed once and waiting, trying again, or given up. A new src starts clean.
+  const [state, setState] = useState<{ src: ImageProps["src"]; stage: "waiting" | "retrying" | "failed" } | null>(null);
+  const stage = state?.src === props.src ? state.stage : null;
 
-  if (failed === props.src) {
+  useEffect(() => {
+    if (stage !== "waiting") return;
+    const id = setTimeout(() => setState({ src: props.src, stage: "retrying" }), 1500);
+    return () => clearTimeout(id);
+  }, [stage, props.src]);
+
+  // While waiting for the retry the frame stays empty (its backdrop shows), not a flash of the fallback.
+  if (stage === "waiting") return null;
+
+  if (stage === "failed") {
     return (
       <span role="img" aria-label={alt} className="absolute inset-0 [container-type:size]">
         <span aria-hidden className="grid size-full place-items-center text-[28cqmin] leading-none select-none">
@@ -25,10 +36,11 @@ export function ProductImage({ onError, alt, ...props }: ImageProps) {
 
   return (
     <Image
+      key={stage ?? "first"}
       {...props}
       alt={alt}
       onError={(e) => {
-        setFailed(props.src);
+        setState({ src: props.src, stage: stage === "retrying" ? "failed" : "waiting" });
         onError?.(e);
       }}
     />

@@ -28,7 +28,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         cover={site.media.brandFilmCover}
         src={site.media.brandFilm}
       />
-      <Collections t={dict.collections} />
+      <Collections t={dict.collections} catalogT={dict.catalog} lang={lang} />
     </main>
   );
 }

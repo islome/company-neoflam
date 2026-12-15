@@ -13,7 +13,7 @@ export type CategoryKey = (typeof categoryKeys)[number];
 export const typeKeys = ["pots", "pans", "deep"] as const;
 export type TypeKey = (typeof typeKeys)[number];
 
-export const colorKeys = ["cream", "white", "yellow", "pink", "red", "black", "clear", "multi"] as const;
+export const colorKeys = ["cream", "white", "yellow", "pink", "red", "blue", "brown", "black", "clear", "multi"] as const;
 export type ColorKey = (typeof colorKeys)[number];
 
 /** Product feature tags shown under the price (labels live in the dictionaries under catalog.features). */
@@ -37,6 +37,8 @@ export const colorSwatch: Record<ColorKey, string> = {
   yellow: "#f2cf5b",
   pink: "#e9b8b0",
   red: "#b3261e",
+  blue: "#3f6fa8",
+  brown: "#7a5236",
   black: "#1a1a1a",
   clear: "transparent",
   multi: "conic",
@@ -72,4 +74,6 @@ export type Product = {
   features?: FeatureKey[];
   /** Sizes in the collection, shown as size buttons on the product page. */
   variants?: Variant[];
+  /** Collection (series) name, e.g. "FIKA" or "Bien". null for products outside a collection. */
+  collection?: string | null;
 };
