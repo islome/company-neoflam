@@ -34,7 +34,8 @@ export type MyOrder = {
   items: MyOrderItem[];
 };
 
-export type MyAccount = { name: string | null; orders: MyOrder[] };
+/** `since`: date of the first order found, shown as "customer since". */
+export type MyAccount = { name: string | null; since: string | null; orders: MyOrder[] };
 
 const ORDER_FIELDS =
   "number, created_at, status, method, city, street, house, pickup_address, total_uzs, delivery_uzs, payment_status, first_name, last_name, " +
@@ -73,7 +74,7 @@ type Row = {
  * at checkout (orders placed before orders stored the device id).
  */
 export async function getMyOrders(deviceId: string): Promise<MyAccount> {
-  const empty: MyAccount = { name: null, orders: [] };
+  const empty: MyAccount = { name: null, since: null, orders: [] };
   const supabase = getSupabaseAdmin();
   if (!supabase || typeof deviceId !== "string" || !UUID.test(deviceId)) return empty;
 
@@ -134,7 +135,11 @@ export async function getMyOrders(deviceId: string): Promise<MyAccount> {
         })),
     }));
     const latest = rows[0];
-    return { name: `${latest.first_name} ${latest.last_name}`.trim() || null, orders };
+    return {
+      name: `${latest.first_name} ${latest.last_name}`.trim() || null,
+      since: rows[rows.length - 1].created_at,
+      orders,
+    };
   } catch (e) {
     console.error("[account] getMyOrders failed:", e instanceof Error ? e.message : JSON.stringify(e));
     return empty;

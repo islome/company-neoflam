@@ -99,7 +99,7 @@ export function SiteHeader({ lang, nav, a11y, shop, mini }: Props) {
         swapLocale={swapLocale}
         fixed={!inFlow}
         visible={miniVisible}
-        profileCurrent={pathname.endsWith("/account")}
+        profileCurrent={/\/account(\/|$)/.test(pathname)}
         storesCurrent={onStoresPage}
       />
       <header
@@ -206,7 +206,7 @@ export function SiteHeader({ lang, nav, a11y, shop, mini }: Props) {
                   <Link
                     href={`/${lang}/account`}
                     onClick={() => setOpen(false)}
-                    aria-current={pathname.endsWith("/account") ? "page" : undefined}
+                    aria-current={/\/account(\/|$)/.test(pathname) ? "page" : undefined}
                     className="button-sm inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-ink aria-[current]:border-ink"
                   >
                     <User weight="bold" className="size-4" />

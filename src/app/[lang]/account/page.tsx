@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
-import { getStores } from "@/lib/stores";
-import { AccountView } from "@/components/shop/account-view";
+import { getProducts } from "@/lib/catalog/products";
+import { getCollections } from "@/lib/catalog/collections";
+import { ProfileView, type KitchenCollection, type KitchenProduct } from "@/components/account/profile-view";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/account">): Promise<Metadata> {
   const { lang } = await params;
@@ -15,19 +16,24 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/account">)
 export default async function AccountPage({ params }: PageProps<"/[lang]/account">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
-  const [dict, stores] = await Promise.all([getDictionary(lang), getStores()]);
+  const [dict, products, groups] = await Promise.all([getDictionary(lang), getProducts(), getCollections()]);
+
+  // Only what the kitchen tiles need goes to the browser.
+  const collections: KitchenCollection[] = groups.map((c) => ({
+    slug: c.slug,
+    name: c.name,
+    image: c.images[0] ?? null,
+    count: c.count,
+  }));
+  const collectionOf = new Map(groups.flatMap((c) => c.products.map((p) => [p.slug, c.slug] as const)));
+  const items: KitchenProduct[] = products.map((p) => ({
+    slug: p.slug,
+    name: p.name,
+    image: p.image,
+    collection: collectionOf.get(p.slug) ?? null,
+  }));
 
   return (
-    <main id="main">
-      <AccountView
-        lang={lang}
-        stores={stores}
-        t={dict.account}
-        shop={dict.shop}
-        storesT={dict.stores}
-        catalog={dict.catalog}
-        detail={dict.detail}
-      />
-    </main>
+    <ProfileView lang={lang} t={dict.account} collectionsT={dict.collections} collections={collections} products={items} />
   );
 }
