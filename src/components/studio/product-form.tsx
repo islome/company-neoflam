@@ -37,6 +37,8 @@ type Props = {
   children?: React.ReactNode;
   /** Called after the product is deleted (existing products only). */
   onDeleted?: (slug: string) => void;
+  /** Every product, for the "set contents" picker. Without it the field is hidden. */
+  setOptions?: { slug: string; name: string }[];
 };
 
 export type Note = { tone: "ok" | "error"; text: string };
@@ -78,6 +80,7 @@ export function ProductForm({
   onColorsChange,
   children,
   onDeleted,
+  setOptions,
 }: Props) {
   const isNew = product === null;
   const [name, setName] = useState(product?.name ?? "");
@@ -92,6 +95,7 @@ export function ProductForm({
   const [photos, setPhotos] = useState<string[]>(product ? [product.image, ...(product.gallery ?? [])] : []);
   const [sizes, setSizes] = useState<SizeRow[]>((product?.variants ?? []).map(toRow));
   const [active, setActive] = useState(product?.active ?? true);
+  const [setItems, setSetItems] = useState<string[]>(product?.setItems ?? []);
   const [uploading, setUploading] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Note | null>(null);
@@ -153,6 +157,7 @@ export function ProductForm({
         volumeL: r.volumeL.trim() === "" ? null : Number(r.volumeL),
         code: r.code.trim() || null,
       })),
+      setItems,
       active,
     });
     if (!result.ok) {
@@ -267,7 +272,7 @@ export function ProductForm({
       </div>
 
       <fieldset className="mt-5">
-        <legend className="caption-5 text-ink-soft">Colours</legend>
+        <legend className="caption-5 text-ink-soft">Colours (leave empty when the product has no colour options)</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {colorKeys.map((c) => {
             const on = colors.includes(c);
@@ -455,6 +460,14 @@ export function ProductForm({
         )}
       </fieldset>
 
+      {setOptions && (
+        <SetContents
+          value={setItems}
+          onChange={setSetItems}
+          options={setOptions.filter((o) => o.slug !== (product?.slug ?? slug))}
+        />
+      )}
+
       {children}
 
       <label className="mt-5 inline-flex cursor-pointer items-center gap-3">
@@ -522,5 +535,57 @@ function IconButton({
     >
       {children}
     </button>
+  );
+}
+
+/**
+ * Only for sets (such as "FIKA 6 set"): the products the set contains. Each of their product pages then shows a
+ * card for the set, with its price and the saving against buying the pieces separately.
+ */
+function SetContents({
+  value,
+  onChange,
+  options,
+}: {
+  value: string[];
+  onChange: (next: string[]) => void;
+  options: { slug: string; name: string }[];
+}) {
+  const name = new Map(options.map((o) => [o.slug, o.name]));
+  const left = options.filter((o) => !value.includes(o.slug)).sort((a, b) => a.name.localeCompare(b.name));
+  return (
+    <fieldset className="mt-5">
+      <legend className="caption-5 text-ink-soft">
+        Set contents (only for sets: each product listed here shows this set on its page)
+      </legend>
+      {value.length > 0 && (
+        <ul className="mt-2 flex flex-col gap-2">
+          {value.map((slug, i) => (
+            <li key={slug} className="flex items-center gap-2 rounded-lg border border-line px-3 py-2">
+              <span className="body-6 min-w-0 flex-1 truncate text-ink">{name.get(slug) ?? slug}</span>
+              <span className="caption-5 hidden truncate text-ink-soft sm:inline">{slug}</span>
+              <IconButton label={`Remove ${name.get(slug) ?? slug} from the set`} onClick={() => onChange(value.filter((_, j) => j !== i))}>
+                <Trash className="size-4" />
+              </IconButton>
+            </li>
+          ))}
+        </ul>
+      )}
+      {value.length < 20 && left.length > 0 && (
+        <select
+          value=""
+          onChange={(e) => e.target.value && onChange([...value, e.target.value])}
+          aria-label="Add a product to the set"
+          className={`${inputClass} mt-2 max-w-md`}
+        >
+          <option value="">{value.length ? "Add another product…" : "Add a product to make this a set…"}</option>
+          {left.map((o) => (
+            <option key={o.slug} value={o.slug}>
+              {o.name} ({o.slug})
+            </option>
+          ))}
+        </select>
+      )}
+    </fieldset>
   );
 }

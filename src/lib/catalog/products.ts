@@ -22,11 +22,12 @@ type ProductRow = {
   features: Product["features"] | null;
   variants: Variant[] | null;
   collection: string | null;
+  set_items: string[] | null;
   is_active: boolean;
 };
 
 const COLUMNS =
-  "slug, name, category, product_type, colors, price_uzs, image_url, tagline_uz, tagline_ru, tagline_en, sort_order, added_at, gallery, features, variants, collection, is_active";
+  "slug, name, category, product_type, colors, price_uzs, image_url, tagline_uz, tagline_ru, tagline_en, sort_order, added_at, gallery, features, variants, collection, set_items, is_active";
 
 const toProduct = (r: ProductRow): Product => ({
   slug: r.slug,
@@ -43,6 +44,7 @@ const toProduct = (r: ProductRow): Product => ({
   features: r.features ?? [],
   variants: r.variants ?? [],
   collection: r.collection,
+  setItems: r.set_items ?? [],
 });
 
 /**

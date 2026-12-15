@@ -13,6 +13,7 @@ import { HeroGallery } from "@/components/product/hero-gallery";
 import { ProductSelection } from "@/components/product/product-selection";
 import { Purchase } from "@/components/product/purchase";
 import { Related } from "@/components/product/related";
+import { SetCard, SetPieces, setPieces, setsContaining } from "@/components/product/set-card";
 import { Reveal } from "@/components/ui/reveal";
 import { CaretDown } from "@phosphor-icons/react/dist/ssr";
 import { sizeLabel } from "@/lib/catalog/variant-label";
@@ -96,6 +97,8 @@ async function ProductDetail({ params }: { params: PageProps<"/[lang]/products/[
   const variants = product.variants ?? [];
   const story = t.story[product.category];
   const model = models[product.slug];
+  const sets = setsContaining(product, products);
+  const pieces = setPieces(product, products);
 
   // Same category first, then the rest of the catalog.
   const related = [
@@ -163,6 +166,11 @@ async function ProductDetail({ params }: { params: PageProps<"/[lang]/products/[
             )}
 
             <Purchase product={product} variants={variants} cover={images[0]} t={t} catalog={catalog} shopT={shopT} lang={lang} />
+
+            <SetPieces set={product} pieces={pieces} t={t.set} catalog={catalog} lang={lang} />
+            {sets.map(({ set, pieces: inSet }) => (
+              <SetCard key={set.slug} product={product} set={set} pieces={inSet} t={t.set} catalog={catalog} lang={lang} />
+            ))}
 
             <div className="mt-8 border-b border-line">
               <Accordion title={t.details}>

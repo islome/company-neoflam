@@ -14,6 +14,7 @@ import { uploadModel } from "@/lib/studio/studio-model";
 import { buildGlb, hasLid, potHeightCm } from "@/lib/studio/model-builder";
 import type { StudioProduct } from "@/lib/catalog/products";
 import { ProductForm } from "./product-form";
+import { fixedGlb, GlbFixFields, type FixedGlb } from "./glb-fix-fields";
 
 type Props = {
   products: StudioProduct[];
@@ -185,6 +186,7 @@ export function StudioApp({
                     colorNames={colorNames}
                     featureNames={featureNames}
                     variantTypeNames={variantTypeNames}
+                    setOptions={products.map((p) => ({ slug: p.slug, name: p.name }))}
                     onSaved={() => setNotice(null)}
                     onDeleted={(slug) => {
                       const deleted = products.find((p) => p.slug === slug)?.name ?? slug;
@@ -222,7 +224,7 @@ type EditorProps = {
   colorNames: Record<ColorKey, string>;
 };
 
-type Upload = { file: File; url: string; materials: string[]; animations: string[] };
+type Upload = { file: File; fixed: FixedGlb; materials: string[]; animations: string[] };
 
 function Editor({ product, stored, canSave, viewerLabels, colorNames }: EditorProps) {
   const [mode, setMode] = useState<"recipe" | "upload">(stored?.source === "upload" ? "upload" : "recipe");
@@ -260,7 +262,7 @@ function Editor({ product, stored, canSave, viewerLabels, colorNames }: EditorPr
 
   useEffect(
     () => () => {
-      if (upload) URL.revokeObjectURL(upload.url);
+      if (upload) URL.revokeObjectURL(upload.fixed.url);
     },
     [upload],
   );
@@ -269,14 +271,14 @@ function Editor({ product, stored, canSave, viewerLabels, colorNames }: EditorPr
     mode === "recipe"
       ? preview && { src: preview.url, ...viewerMeta(normalise(recipe)) }
       : upload
-        ? { src: upload.url, colors: uploadColors, paint: uploadPaint, lidAnimation: uploadLid ?? undefined }
+        ? { src: upload.fixed.url, colors: uploadColors, paint: uploadPaint, lidAnimation: uploadLid ?? undefined }
         : stored?.source === "upload"
           ? stored
           : null;
 
   const currentFile = async (): Promise<Blob | null> => {
     if (mode === "recipe") return preview ? new Blob([preview.glb], { type: "model/gltf-binary" }) : null;
-    if (upload) return new Blob([upload.file], { type: "model/gltf-binary" });
+    if (upload) return new Blob([upload.fixed.glb], { type: "model/gltf-binary" });
     return null;
   };
 
@@ -329,8 +331,9 @@ function Editor({ product, stored, canSave, viewerLabels, colorNames }: EditorPr
     setMessage(null);
     try {
       if (file.size > 50 * 1024 * 1024) throw new Error("File is over 50 MB. Compress it first (e.g. gltf.report).");
-      const info = inspectGlb(await file.arrayBuffer());
-      setUpload({ file, url: URL.createObjectURL(file), ...info });
+      const buf = await file.arrayBuffer();
+      const info = inspectGlb(buf);
+      setUpload({ file, fixed: fixedGlb(buf), ...info });
       setUploadPaint(info.materials.filter((m) => /body|base|main/i.test(m)));
       setUploadLid(info.animations.find((a) => /lid|open/i.test(a)) ?? null);
     } catch (e) {
@@ -417,6 +420,11 @@ function Editor({ product, stored, canSave, viewerLabels, colorNames }: EditorPr
             </label>
             {upload && (
               <>
+                <GlbFixFields
+                  key={`${upload.file.name}-${upload.file.lastModified}`}
+                  value={upload.fixed}
+                  onChange={(fixes) => setUpload((u) => u && { ...u, fixed: fixedGlb(u.fixed.source, fixes) })}
+                />
                 <ColorsEditor colors={uploadColors} onChange={setUploadColors} colorNames={colorNames} />
                 <fieldset>
                   <legend className="caption-1 text-ink">Parts the colour switcher repaints</legend>
