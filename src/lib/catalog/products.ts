@@ -20,11 +20,12 @@ type ProductRow = {
   gallery: string[] | null;
   features: Product["features"] | null;
   variants: Variant[] | null;
+  collection: string | null;
   is_active: boolean;
 };
 
 const COLUMNS =
-  "slug, name, category, product_type, colors, price_uzs, image_url, tagline_uz, tagline_ru, tagline_en, sort_order, added_at, gallery, features, variants, is_active";
+  "slug, name, category, product_type, colors, price_uzs, image_url, tagline_uz, tagline_ru, tagline_en, sort_order, added_at, gallery, features, variants, collection, is_active";
 
 const toProduct = (r: ProductRow): Product => ({
   slug: r.slug,
@@ -40,9 +41,14 @@ const toProduct = (r: ProductRow): Product => ({
   gallery: r.gallery ?? [],
   features: r.features ?? [],
   variants: r.variants ?? [],
+  collection: r.collection,
 });
 
-/** The product catalog: active products from the Supabase `products` table (added in the Studio). */
+/**
+ * The product catalog: active products from the Supabase `products` table, filled from the Neoflam API by
+ * scripts/import-products.mjs and edited in the Studio. Cached for hours; the Studio (on save) and the
+ * import script (via /api/revalidate/products) refresh it.
+ */
 export async function getProducts(): Promise<Product[]> {
   "use cache";
   cacheLife("hours");

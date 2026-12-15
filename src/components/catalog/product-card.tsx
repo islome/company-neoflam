@@ -105,14 +105,16 @@ export function ProductCard({
         <div className="flex flex-col gap-1 pt-3">
           <h3 className="title-3 text-ink">{product.name}</h3>
           <p className="body-6 text-ink-soft">{t.categories[product.category]}</p>
-          <p className="body-6 flex items-center gap-2 text-ink-soft">
-            <span className="flex -space-x-1" aria-hidden>
-              {product.colors.map((c) => (
-                <Swatch key={c} color={c} className="size-3 ring-2 ring-white" />
-              ))}
-            </span>
-            {colorLabel}
-          </p>
+          {product.colors.length > 0 && (
+            <p className="body-6 flex items-center gap-2 text-ink-soft">
+              <span className="flex -space-x-1" aria-hidden>
+                {product.colors.map((c) => (
+                  <Swatch key={c} color={c} className="size-3 ring-2 ring-white" />
+                ))}
+              </span>
+              {colorLabel}
+            </p>
+          )}
           <p className="title-3 mt-1 text-ink">
             {product.price === null ? (
               <span className="caption-1 text-ink-soft">{t.priceSoon}</span>

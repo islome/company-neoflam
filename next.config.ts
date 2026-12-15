@@ -16,8 +16,7 @@ const nextConfig: NextConfig = {
     // Swap to local files in /public (or Supabase Storage) before launch.
     remotePatterns: [
       new URL("https://neoflam.com/en/img/**"),
-      new URL("https://neoflam.com/upload/**"),
-      ...supabaseImages,
+      new URL("https://neoflam.com/upload/**"),      ...supabaseImages,
     ],
   },
   turbopack: {

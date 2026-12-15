@@ -63,6 +63,8 @@ const codeOf = (raw: unknown) =>
     ? (raw as { code: string }).code
     : null;
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
  * Saves an order from the checkout. Nothing from the browser is trusted: the form is validated again,
  * prices come from the products table, codes are looked up again and the pickup store must exist.
@@ -72,6 +74,8 @@ export async function placeOrder(input: {
   draft: Draft;
   bag: BagItem[];
   pickup: string | null;
+  /** This browser's anonymous id, so its saved bag and favourites can be tied to the customer. */
+  device?: string | null;
 }): Promise<PlaceResult> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return { ok: false, error: "unavailable" };
@@ -169,6 +173,16 @@ export async function placeOrder(input: {
       // Don't leave an order without its items behind.
       await supabase.from("neoflam_orders").delete().eq("id", order.id);
       throw itemsError;
+    }
+
+    // Tie this browser's saved bag and favourites to the customer. Best effort: the order is already in.
+    const device = typeof input?.device === "string" && UUID.test(input.device) ? input.device : null;
+    if (device) {
+      const link = await Promise.all([
+        supabase.from("neoflam_bag_items").update({ customer_id: customer.id }).eq("device_id", device),
+        supabase.from("neoflam_favorites").update({ customer_id: customer.id }).eq("device_id", device),
+      ]);
+      for (const r of link) if (r.error) console.error("[checkout] linking saved items failed:", r.error.message);
     }
 
     return { ok: true, number: Number(order.number) };

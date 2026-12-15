@@ -162,17 +162,19 @@ async function ProductDetail({ params }: { params: PageProps<"/[lang]/products/[
                     <dt>{t.collection}:</dt>
                     <dd className="text-ink">{product.name}</dd>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1">
-                    <dt>{t.color}:</dt>
-                    <dd className="flex flex-wrap items-center gap-2 text-ink">
-                      {product.colors.map((c) => (
-                        <span key={c} className="inline-flex items-center gap-1">
-                          <Swatch color={c} className="size-3" />
-                          {catalog.colors[c]}
-                        </span>
-                      ))}
-                    </dd>
-                  </div>
+                  {product.colors.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1">
+                      <dt>{t.color}:</dt>
+                      <dd className="flex flex-wrap items-center gap-2 text-ink">
+                        {product.colors.map((c) => (
+                          <span key={c} className="inline-flex items-center gap-1">
+                            <Swatch color={c} className="size-3" />
+                            {catalog.colors[c]}
+                          </span>
+                        ))}
+                      </dd>
+                    </div>
+                  )}
                   {variants.length > 0 && (
                     <div className="flex gap-1">
                       <dt>{t.sizes}:</dt>

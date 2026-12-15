@@ -15,6 +15,8 @@ type Options = {
   count: number;
   /** Loop endlessly and autoplay. Turn off when every item already fits on screen. */
   loop: boolean;
+  /** Glide to the next item on its own (default). Off: only arrows and swipes move it. */
+  autoplay?: boolean;
   /** Time each slide rests before the next one glides in. */
   autoplayMs?: number;
   /** Length of the glide between slides. */
@@ -29,7 +31,7 @@ type Options = {
  * Usage: render `copies` copies of the list inside `<ul {...trackProps}>`, mark copies where `isClone(copy)`
  * as `inert` + `aria-hidden`, and wire `prev` / `next` to the arrow buttons.
  */
-export function useLoopCarousel({ count: n, loop, autoplayMs = 4500, slideMs = 1100 }: Options) {
+export function useLoopCarousel({ count: n, loop, autoplay = true, autoplayMs = 4500, slideMs = 1100 }: Options) {
   const copies = loop ? LOOP_COPIES : 1;
   const middle = loop ? n : 0; // index of the first real item
   const track = useRef<HTMLUListElement>(null);
@@ -154,7 +156,7 @@ export function useLoopCarousel({ count: n, loop, autoplayMs = 4500, slideMs = 1
   // Autoplay: only in loop mode, while visible, in a foreground tab, and not hovered or focused.
   useEffect(() => {
     const el = track.current;
-    if (!el || !loop || reducedMotion()) return;
+    if (!el || !loop || !autoplay || reducedMotion()) return;
     const seen = new IntersectionObserver(([e]) => (hold.current.offscreen = !e.isIntersecting), { threshold: 0.4 });
     seen.observe(el);
     lastMove.current = performance.now();
@@ -175,7 +177,7 @@ export function useLoopCarousel({ count: n, loop, autoplayMs = 4500, slideMs = 1
       seen.disconnect();
       cancelAnimationFrame(frame.current);
     };
-  }, [autoplayMs, go, loop]);
+  }, [autoplay, autoplayMs, go, loop]);
 
   const trackProps = {
     ref: track,
