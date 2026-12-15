@@ -105,4 +105,6 @@ export type Product = {
   offer?: Offer | null;
   /** Price before the running discount (only set while one runs). */
   listPrice?: number | null;
+  /** For a set (such as "FIKA 6 set"): slugs of the products it contains. Empty for other products. */
+  setItems?: string[];
 };

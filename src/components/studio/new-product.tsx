@@ -10,6 +10,7 @@ import { ProductModelViewer, type ModelLabels } from "@/components/product/produ
 import { uploadModel } from "@/lib/studio/studio-model";
 import { ProductForm, type Note } from "./product-form";
 import { Check, Field, inspectGlb, inputClass, primaryButton, savedText, secondaryButton } from "./studio-app";
+import { fixedGlb, GlbFixFields, type FixedGlb } from "./glb-fix-fields";
 
 type Props = {
   lang: string;
@@ -19,9 +20,11 @@ type Props = {
   categoryNames: Record<CategoryKey, string>;
   featureNames: Record<FeatureKey, string>;
   variantTypeNames: Record<VariantType, string>;
+  /** Every product, for the "set contents" picker. */
+  setOptions: { slug: string; name: string }[];
 };
 
-type Upload = { file: File; url: string; materials: string[]; animations: string[] };
+type Upload = { file: File; fixed: FixedGlb; materials: string[]; animations: string[] };
 
 const MAX_GLB = 50 * 1024 * 1024;
 /** Starting paint colour for a product colour (clear and multi have no single colour). */
@@ -32,7 +35,16 @@ const defaultHex = (key: ColorKey) => (colorSwatch[key].startsWith("#") ? colorS
  * On "Create product" the product is saved first, then the model is uploaded together
  * with the iPhone AR files made from it.
  */
-export function NewProduct({ lang, canSave, viewerLabels, colorNames, categoryNames, featureNames, variantTypeNames }: Props) {
+export function NewProduct({
+  lang,
+  canSave,
+  viewerLabels,
+  colorNames,
+  categoryNames,
+  featureNames,
+  variantTypeNames,
+  setOptions,
+}: Props) {
   const [round, setRound] = useState(0);
   const [created, setCreated] = useState<{ slug: string; visible: boolean; note?: Note } | null>(null);
   const [productColors, setProductColors] = useState<ColorKey[]>([]);
@@ -44,21 +56,22 @@ export function NewProduct({ lang, canSave, viewerLabels, colorNames, categoryNa
 
   useEffect(
     () => () => {
-      if (model) URL.revokeObjectURL(model.url);
+      if (model) URL.revokeObjectURL(model.fixed.url);
     },
     [model],
   );
 
   const colors = productColors.map((key) => ({ key, hex: hexes[key] ?? defaultHex(key) }));
-  const viewer: ViewerModel | null = model && { src: model.url, colors, paint, lidAnimation: lid ?? undefined };
+  const viewer: ViewerModel | null = model && { src: model.fixed.url, colors, paint, lidAnimation: lid ?? undefined };
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
     setModelError(null);
     try {
       if (file.size > MAX_GLB) throw new Error("The file is over 50 MB. Compress it first (for example at gltf.report).");
-      const info = inspectGlb(await file.arrayBuffer());
-      setModel({ file, url: URL.createObjectURL(file), ...info });
+      const buf = await file.arrayBuffer();
+      const info = inspectGlb(buf);
+      setModel({ file, fixed: fixedGlb(buf), ...info });
       setPaint(info.materials.filter((m) => /body|base|main/i.test(m)));
       setLid(info.animations.find((a) => /lid|open/i.test(a)) ?? null);
     } catch (e) {
@@ -137,11 +150,12 @@ export function NewProduct({ lang, canSave, viewerLabels, colorNames, categoryNa
           colorNames={colorNames}
           featureNames={featureNames}
           variantTypeNames={variantTypeNames}
+          setOptions={setOptions}
           onColorsChange={setProductColors}
           afterSave={
             model
               ? async (slug, step) => {
-                  const glb = await model.file.arrayBuffer();
+                  const glb = model.fixed.glb;
                   const result = await uploadModel(
                     { slug, glb, source: "upload", recipe: null, colors, paint, lidAnimation: lid },
                     step,
@@ -155,7 +169,8 @@ export function NewProduct({ lang, canSave, viewerLabels, colorNames, categoryNa
           <fieldset className="mt-5">
             <legend className="caption-5 text-ink-soft">3D model and AR (optional)</legend>
             <p className="caption-5 mt-1 max-w-2xl text-ink-soft">
-              Upload a .glb from Tripo, Meshy, a scanning app or CAD, in real size (metres). The product page shows it in
+              Upload a .glb from Tripo, Meshy, a scanning app or CAD. Check its real size below: AI tools often save
+              models at a made-up size. The product page shows it in
               3D, Android opens it in AR, and an iPhone AR file is made from it automatically, so customers can place the
               product in their kitchen at real size (iPhones with LiDAR place it instantly).
             </p>
@@ -214,6 +229,12 @@ export function NewProduct({ lang, canSave, viewerLabels, colorNames, categoryNa
                       <Trash className="size-4" />
                     </button>
                   </div>
+
+                  <GlbFixFields
+                    key={`${model.file.name}-${model.file.lastModified}`}
+                    value={model.fixed}
+                    onChange={(fixes) => setModel((m) => m && { ...m, fixed: fixedGlb(m.fixed.source, fixes) })}
+                  />
 
                   <fieldset>
                     <legend className="caption-1 text-ink">Parts the colour switch repaints</legend>

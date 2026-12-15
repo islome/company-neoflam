@@ -202,6 +202,8 @@ export type ProductInput = {
   photos: string[];
   /** Sizes in the collection. */
   variants: Variant[];
+  /** For a set: slugs of the products it contains (each of their pages then shows the set). */
+  setItems?: string[];
   active: boolean;
 };
 
@@ -245,7 +247,6 @@ export async function saveProduct(input: ProductInput): Promise<Result<{ slug: s
     if (!categoryKeys.includes(input.category)) throw new Error("Pick a category.");
     const type = input.category === "cookware" && input.type && typeKeys.includes(input.type) ? input.type : null;
     const colors = [...new Set((input.colors ?? []).filter((c) => colorKeys.includes(c)))];
-    if (!colors.length) throw new Error("Pick at least one colour.");
     const features = [...new Set((input.features ?? []).filter((f) => featureKeys.includes(f)))];
     const price = input.price === null || input.price === undefined ? null : Math.round(Number(input.price));
     if (price !== null && (!Number.isFinite(price) || price < 0 || price > 1_000_000_000)) throw new Error("Check the price.");
@@ -258,8 +259,16 @@ export async function saveProduct(input: ProductInput): Promise<Result<{ slug: s
     if (!photos.length) throw new Error("Add at least one photo.");
     if (!photos.every(allowedPhoto)) throw new Error("One of the photos has an unexpected address. Upload it again.");
     const variants = cleanVariants(input.variants);
+    const setItems = [...new Set((Array.isArray(input.setItems) ? input.setItems : []).map(String))].filter((s) => s !== slug);
+    if (setItems.length > 20) throw new Error("A set can list up to 20 products.");
+    if (!setItems.every((s) => /^[a-z0-9-]{1,120}$/.test(s))) throw new Error("One of the set's products is invalid.");
 
     const db = storage();
+    if (setItems.length) {
+      const { data: found, error: findError } = await db.from("products").select("slug").in("slug", setItems);
+      if (findError) throw new Error(findError.message);
+      if ((found ?? []).length !== setItems.length) throw new Error("One of the set's products no longer exists. Remove it and save again.");
+    }
     const row = {
       name,
       category: input.category,
@@ -270,6 +279,7 @@ export async function saveProduct(input: ProductInput): Promise<Result<{ slug: s
       image_url: photos[0],
       gallery: photos.slice(1),
       variants,
+      set_items: setItems,
       tagline_uz: tagline.uz,
       tagline_ru: tagline.ru,
       tagline_en: tagline.en,

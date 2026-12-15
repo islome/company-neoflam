@@ -9,6 +9,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { BagToast } from "@/components/shop/bag-toast";
 import { HomeScroll } from "@/components/layout/home-scroll";
 import { HOME_SCROLL_SCRIPT } from "@/components/layout/home-scroll-script";
+import { FirstLoadScript } from "@/components/layout/first-load-script";
 import "../globals.css";
 
 const manrope = Manrope({
@@ -72,8 +73,9 @@ export default async function RootLayout({
       <head>
         {/* The home page always opens at the hero (see components/layout/home-scroll.tsx). A plain inline
             script on purpose: it must run while the HTML is parsed, before the browser or Next.js reads
-            the #hash, which next/script's beforeInteractive does not guarantee. */}
-        <script dangerouslySetInnerHTML={{ __html: HOME_SCROLL_SCRIPT }} />
+            the #hash, which next/script's beforeInteractive does not guarantee. FirstLoadScript leaves it out
+            of later client renders (switching languages), where it would never run and React warns. */}
+        <FirstLoadScript html={HOME_SCROLL_SCRIPT} />
       </head>
       <body className="min-h-svh">
         <HomeScroll />

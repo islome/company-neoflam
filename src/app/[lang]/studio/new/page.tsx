@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { hasLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { getStudioProducts } from "@/lib/catalog/products";
 import { StudioGate } from "@/components/studio/studio-gate";
 import { NewProduct } from "@/components/studio/new-product";
 
@@ -31,7 +32,7 @@ async function Gate({ params }: { params: PageProps<"/[lang]/studio/new">["param
 }
 
 async function Form({ lang }: { lang: Locale }) {
-  const dict = await getDictionary(lang);
+  const [dict, products] = await Promise.all([getDictionary(lang), getStudioProducts()]);
   return (
     <NewProduct
       lang={lang}
@@ -41,6 +42,7 @@ async function Form({ lang }: { lang: Locale }) {
       categoryNames={dict.catalog.categories}
       featureNames={dict.catalog.features}
       variantTypeNames={dict.detail.variantTypes}
+      setOptions={products.map((p) => ({ slug: p.slug, name: p.name }))}
     />
   );
 }
