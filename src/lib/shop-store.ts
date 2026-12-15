@@ -120,6 +120,10 @@ export const shop = {
   setPickup(storeId: string | null) {
     commit({ ...state, pickup: storeId });
   },
+  /** Empty the bag after an order is placed. Favourites and the pickup store stay. */
+  clearBag() {
+    commit({ ...state, bag: [], lastAdded: null });
+  },
   dismissAdded() {
     commit({ ...state, lastAdded: null });
   },

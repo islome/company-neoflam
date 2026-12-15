@@ -190,13 +190,21 @@ export function BagView({ products, lang, t, catalog, detail, stores, storesT }:
                 <dd>{lines.length === 0 ? "—" : allPriced ? formatPrice(subtotal, catalog) : catalog.priceSoon}</dd>
               </div>
             </dl>
-            <span
-              aria-disabled="true"
-              className="button-md mt-6 flex w-full cursor-not-allowed justify-center rounded-full bg-line px-6 py-4 text-ink/40"
-            >
-              {t.checkout}
-            </span>
-            <p className="caption-5 mt-3 text-ink-soft">{t.checkoutSoon}</p>
+            {lines.length > 0 ? (
+              <Link
+                href={`/${lang}/checkout`}
+                className="button-md mt-6 flex w-full justify-center rounded-full bg-ink px-6 py-4 text-white transition-[background-color,transform] duration-300 hover:bg-ink/85 active:scale-[0.98]"
+              >
+                {t.checkout}
+              </Link>
+            ) : (
+              <span
+                aria-disabled="true"
+                className="button-md mt-6 flex w-full cursor-not-allowed justify-center rounded-full bg-line px-6 py-4 text-ink/40"
+              >
+                {t.checkout}
+              </span>
+            )}
             <Link
               href={`/${lang}/stores`}
               className="button-md mt-4 flex w-full justify-center rounded-full border border-ink/15 px-6 py-3 text-ink transition-colors duration-300 hover:border-ink active:scale-[0.98]"
