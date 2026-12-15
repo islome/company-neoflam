@@ -14,7 +14,7 @@ import { ProductSelection } from "@/components/product/product-selection";
 import { Purchase } from "@/components/product/purchase";
 import { Related } from "@/components/product/related";
 import { SetCard, SetPieces, setPieces, setsContaining } from "@/components/product/set-card";
-import { Reveal } from "@/components/ui/reveal";
+import { FeatureStory } from "@/components/product/feature-story";
 import { CaretDown } from "@phosphor-icons/react/dist/ssr";
 import { sizeLabel } from "@/lib/catalog/variant-label";
 
@@ -95,7 +95,6 @@ async function ProductDetail({ params }: { params: PageProps<"/[lang]/products/[
   const [{ detail: t, catalog, shop: shopT }, models] = await Promise.all([getDictionary(lang), getProductModels()]);
   const images = galleryFor(product);
   const variants = product.variants ?? [];
-  const story = t.story[product.category];
   const model = models[product.slug];
   const sets = setsContaining(product, products);
   const pieces = setPieces(product, products);
@@ -219,18 +218,8 @@ async function ProductDetail({ params }: { params: PageProps<"/[lang]/products/[
         </section>
       </ProductSelection>
 
-      {/* Story */}
-      <section aria-labelledby="story-title" className="mx-auto max-w-md py-24 lg:py-24">
-        <Reveal>
-          <p className="caption-1 text-ink">
-            {product.name} · {catalog.categories[product.category]}
-          </p>
-          <h2 id="story-title" className="heading-5 mt-1 text-ink">
-            {story.title}
-          </h2>
-          <p className="body-6 mt-4 text-ink-soft">{story.body}</p>
-        </Reveal>
-      </section>
+      {/* Story: what it's made of and what it can do */}
+      <FeatureStory product={product} t={t} catalog={catalog} />
 
       <Related products={related} t={t} catalog={catalog} lang={lang} />
     </main>

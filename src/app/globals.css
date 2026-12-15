@@ -195,6 +195,98 @@
   }
 }
 
+/* Feature icons on the product page (components/product/feature-icon.tsx). Slow, small loops that start and end
+   on the same frame. Reduced motion (below) stops them on their last frame. */
+.nf-ripple,
+.nf-slide,
+.nf-seal {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.nf-ripple {
+  animation: nf-ripple 2.4s ease-in-out infinite;
+}
+.nf-rise {
+  animation: nf-rise 2.6s ease-out infinite;
+}
+.nf-slide {
+  animation: nf-slide 2.8s ease-in-out infinite alternate;
+}
+.nf-draw {
+  stroke-dasharray: 1;
+  animation: nf-draw 3.2s ease-in-out infinite;
+}
+.nf-seal {
+  animation: nf-seal 3s ease-in-out infinite;
+}
+.nf-drop {
+  animation: nf-drop 1.8s ease-in infinite;
+}
+@keyframes nf-ripple {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+@keyframes nf-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+@keyframes nf-slide {
+  from {
+    transform: translateX(-11px);
+  }
+  to {
+    transform: translateX(11px);
+  }
+}
+@keyframes nf-draw {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  45%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes nf-seal {
+  0%,
+  15% {
+    transform: translateY(-5px);
+  }
+  45%,
+  100% {
+    transform: translateY(0);
+  }
+}
+@keyframes nf-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
