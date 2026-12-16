@@ -62,8 +62,11 @@ export type Offer = {
   percent: number | null;
   /** kind "amount": so‘m off each item. */
   amount: number | null;
-  /** kind "gift": what comes free with each item bought. */
-  gift: { name: Record<Locale, string>; image: string | null } | null;
+  /**
+   * kind "gift": what comes free with each item bought. productSlug: the catalog product the gift is, so the
+   * customer can open its page (null when the gift is not sold on its own).
+   */
+  gift: { name: Record<Locale, string>; image: string | null; productSlug: string | null } | null;
   title: Record<Locale, string>;
   /** Heading on the offers page, when it should differ from `title`. */
   pageTitle: Record<Locale, string> | null;

@@ -125,6 +125,8 @@ const uz = {
       until: "{date}gacha",
       save: "{amount} tejaysiz",
       was: "Avvalgi narx",
+      viewGift: "Sovg‘ani ko‘rish",
+      giftWith: "Aksiya: {product} xarid qilganlarga bepul sovg‘a",
       months: ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"],
     },
     clearAll: "Hammasini tozalash",

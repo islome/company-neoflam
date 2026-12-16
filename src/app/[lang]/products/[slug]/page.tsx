@@ -7,7 +7,7 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { getProducts } from "@/lib/catalog/products";
 import { galleryFor } from "@/data/gallery";
 import { getProductModels } from "@/lib/catalog/product-models";
-import { OfferCard, OfferPrice } from "@/components/offers/offer-bits";
+import { GiftOf, OfferCard, OfferPrice } from "@/components/offers/offer-bits";
 import { Swatch } from "@/components/catalog/swatch";
 import { HeroGallery } from "@/components/product/hero-gallery";
 import { ProductSelection } from "@/components/product/product-selection";
@@ -148,6 +148,7 @@ async function ProductDetail({ params }: { params: PageProps<"/[lang]/products/[
               <OfferPrice product={product} t={catalog} />
             </p>
             <OfferCard product={product} t={catalog} lang={lang} />
+            <GiftOf product={product} products={products} t={catalog} lang={lang} />
 
             {!!product.features?.length && (
               <ul className="mt-5 flex flex-wrap gap-2">

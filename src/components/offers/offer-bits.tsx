@@ -1,4 +1,5 @@
-import { Gift, Tag } from "@phosphor-icons/react/dist/ssr";
+import Link from "next/link";
+import { CaretRight, Gift, Tag } from "@phosphor-icons/react/dist/ssr";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
 import type { Offer, Product } from "@/data/catalog";
@@ -78,26 +79,7 @@ export function OfferCard({ product, t, lang }: { product: Product; t: T; lang: 
   const until = offerUntil(offer.endsAt, t, lang);
 
   if (offer.kind === "gift" && offer.gift) {
-    return (
-      <aside className="mt-5 flex items-center gap-4 rounded-2xl border border-line bg-[#fbf6ee] p-3 pr-4">
-        <div className="relative aspect-square w-24 shrink-0 overflow-hidden rounded-xl bg-white">
-          {offer.gift.image ? (
-            <ProductImage src={offer.gift.image} alt="" fill sizes="96px" className="object-contain p-1" />
-          ) : (
-            <Gift weight="duotone" className="absolute inset-0 m-auto size-9 text-brand" aria-hidden />
-          )}
-        </div>
-        <div className="min-w-0">
-          <p className="caption-3 inline-flex items-center gap-1 text-brand">
-            <Gift weight="fill" className="size-3.5" aria-hidden />
-            {t.offer.gift}
-            {until && <span className="text-ink-soft">· {until}</span>}
-          </p>
-          <p className="title-3 mt-1 text-ink">+ {offer.gift.name[lang]}</p>
-          <p className="body-6 mt-0.5 text-ink-soft">{t.offer.giftNote}</p>
-        </div>
-      </aside>
-    );
+    return <GiftCard gift={offer.gift} until={until} t={t} lang={lang} className="mt-5" />;
   }
 
   if (!product.listPrice || product.price === null) return null;
@@ -115,6 +97,106 @@ export function OfferCard({ product, t, lang }: { product: Product; t: T; lang: 
   );
 }
 
+/**
+ * The free gift as a card: photo, "Sovg‘a", its name. When the gift is a catalog product the whole card links
+ * to its page, so the customer can see it on its own.
+ */
+export function GiftCard({
+  gift,
+  until,
+  t,
+  lang,
+  className = "",
+}: {
+  gift: NonNullable<Offer["gift"]>;
+  until: string | null;
+  t: T;
+  lang: Locale;
+  className?: string;
+}) {
+  const body = (
+    <>
+      <div className="relative aspect-square w-24 shrink-0 overflow-hidden rounded-xl bg-white">
+        {gift.image ? (
+          <ProductImage src={gift.image} alt="" fill sizes="96px" className="object-contain p-1" />
+        ) : (
+          <Gift weight="duotone" className="absolute inset-0 m-auto size-9 text-brand" aria-hidden />
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="caption-3 inline-flex items-center gap-1 text-brand">
+          <Gift weight="fill" className="size-3.5" aria-hidden />
+          {t.offer.gift}
+          {until && <span className="text-ink-soft">· {until}</span>}
+        </p>
+        <p className={`title-3 mt-1 text-ink ${gift.productSlug ? "group-hover:underline group-hover:underline-offset-4" : ""}`}>
+          + {gift.name[lang]}
+        </p>
+        <p className="body-6 mt-0.5 text-ink-soft">{gift.productSlug ? t.offer.viewGift : t.offer.giftNote}</p>
+      </div>
+      {gift.productSlug && (
+        <CaretRight
+          weight="bold"
+          className="size-4 shrink-0 text-ink-soft transition-transform duration-300 group-hover:translate-x-0.5"
+          aria-hidden
+        />
+      )}
+    </>
+  );
+  const box = "flex items-center gap-4 rounded-2xl border border-line bg-[#fbf6ee] p-3 pr-4";
+
+  if (!gift.productSlug) return <aside className={`${box} ${className}`}>{body}</aside>;
+  return (
+    <aside className={className}>
+      <Link
+        href={`/${lang}/products/${gift.productSlug}`}
+        className={`group ${box} transition-colors duration-300 hover:border-ink/30`}
+      >
+        {body}
+      </Link>
+    </aside>
+  );
+}
+
+/**
+ * On a gift's own product page: which products it comes free with, each linking to that product.
+ * Lists nothing when the product is not a running offer's gift.
+ */
+export function GiftOf({ product, products, t, lang }: { product: Product; products: Product[]; t: T; lang: Locale }) {
+  const givers = products.filter((p) => p.offer?.kind === "gift" && p.offer.gift?.productSlug === product.slug);
+  if (givers.length === 0) return null;
+  return (
+    <ul className="mt-5 flex flex-col gap-2">
+      {givers.map((p) => (
+        <li key={p.slug}>
+          <Link
+            href={`/${lang}/products/${p.slug}`}
+            className="group flex items-center gap-3 rounded-2xl border border-line bg-[#fbf6ee] p-3 pr-4 transition-colors duration-300 hover:border-ink/30"
+          >
+            <span className="relative isolate aspect-square w-14 shrink-0 overflow-hidden rounded-xl bg-[#ebebeb]">
+              <ProductImage src={p.image} alt="" fill sizes="56px" className="object-cover mix-blend-multiply" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="caption-3 inline-flex items-center gap-1 text-brand">
+                <Gift weight="fill" className="size-3.5" aria-hidden />
+                {t.offer.gift}
+              </span>
+              <span className="body-6 mt-0.5 block text-ink group-hover:underline group-hover:underline-offset-4">
+                {t.offer.giftWith.replace("{product}", p.name)}
+              </span>
+            </span>
+            <CaretRight
+              weight="bold"
+              className="size-4 shrink-0 text-ink-soft transition-transform duration-300 group-hover:translate-x-0.5"
+              aria-hidden
+            />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Bag and checkout: the free gift line under the item that earns it. */
 export function GiftLine({ offer, qty, t, lang }: { offer: Offer | null | undefined; qty: number; t: T; lang: Locale }) {
   if (offer?.kind !== "gift" || !offer.gift) return null;
@@ -128,7 +210,17 @@ export function GiftLine({ offer, qty, t, lang }: { offer: Offer | null | undefi
         )}
       </span>
       <span className="min-w-0">
-        <span className="text-brand">{t.offer.gift}:</span> {offer.gift.name[lang]}
+        <span className="text-brand">{t.offer.gift}:</span>{" "}
+        {offer.gift.productSlug ? (
+          <Link
+            href={`/${lang}/products/${offer.gift.productSlug}`}
+            className="rounded-sm underline decoration-line underline-offset-4 hover:decoration-ink"
+          >
+            {offer.gift.name[lang]}
+          </Link>
+        ) : (
+          offer.gift.name[lang]
+        )}
         {qty > 1 && ` × ${qty}`} · {t.offer.free}
       </span>
     </p>

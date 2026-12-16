@@ -7,6 +7,7 @@ import { getRunningOffers } from "@/lib/catalog/offers";
 import { getProducts } from "@/lib/catalog/products";
 import { ProductCard } from "@/components/catalog/product-card";
 import { OfferFeature } from "@/components/offers/offer-feature";
+import { GiftCard, offerUntil } from "@/components/offers/offer-bits";
 import { Reveal } from "@/components/ui/reveal";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/offers">): Promise<Metadata> {
@@ -68,6 +69,16 @@ export default async function OffersPage({ params }: PageProps<"/[lang]/offers">
                   text: (inOffer.length === 1 ? t.giftTextOne : t.giftTextMany).replace("{gift}", offer.gift.name[lang]),
                 })}
               />
+              {offer.gift?.productSlug && (
+                // The gift is a catalog product too: a card that opens its own page.
+                <GiftCard
+                  gift={offer.gift}
+                  until={offerUntil(offer.endsAt, catalog, lang)}
+                  t={catalog}
+                  lang={lang}
+                  className="mt-8 max-w-md"
+                />
+              )}
               <h3 id={`${offer.slug}-products`} className="title-2 mt-12 text-ink">
                 {t.products}
               </h3>

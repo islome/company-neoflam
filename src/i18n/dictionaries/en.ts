@@ -127,6 +127,8 @@ const en: Dictionary = {
       until: "until {date}",
       save: "You save {amount}",
       was: "Was",
+      viewGift: "View the gift",
+      giftWith: "Offer: free with every {product}",
       months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
     },
     clearAll: "Clear all",

@@ -13,6 +13,7 @@ type OfferRow = {
   gift_name_ru: string | null;
   gift_name_en: string | null;
   gift_image: string | null;
+  gift_product_slug: string | null;
   title_uz: string;
   title_ru: string;
   title_en: string;
@@ -37,7 +38,11 @@ const toOffer = (r: OfferRow): Offer => ({
   amount: r.amount_uzs,
   gift:
     r.kind === "gift" && r.gift_name_uz && r.gift_name_ru && r.gift_name_en
-      ? { name: { uz: r.gift_name_uz, ru: r.gift_name_ru, en: r.gift_name_en }, image: r.gift_image }
+      ? {
+          name: { uz: r.gift_name_uz, ru: r.gift_name_ru, en: r.gift_name_en },
+          image: r.gift_image,
+          productSlug: r.gift_product_slug,
+        }
       : null,
   title: { uz: r.title_uz, ru: r.title_ru, en: r.title_en },
   pageTitle:
@@ -66,7 +71,7 @@ export async function getRunningOffers(): Promise<Offer[]> {
   const { data, error } = await supabase
     .from("neoflam_offers")
     .select(
-      "slug, kind, product_slugs, percent, amount_uzs, gift_name_uz, gift_name_ru, gift_name_en, gift_image, title_uz, title_ru, title_en, page_title_uz, page_title_ru, page_title_en, text_uz, text_ru, text_en, banner_image, page_image, badge_image, starts_at, ends_at",
+      "slug, kind, product_slugs, percent, amount_uzs, gift_name_uz, gift_name_ru, gift_name_en, gift_image, gift_product_slug, title_uz, title_ru, title_en, page_title_uz, page_title_ru, page_title_en, text_uz, text_ru, text_en, banner_image, page_image, badge_image, starts_at, ends_at",
     )
     .eq("is_active", true)
     .order("sort_order")
