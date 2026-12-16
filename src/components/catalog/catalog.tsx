@@ -66,6 +66,14 @@ export function CatalogView({
   const hasTypes = products.some((p) => p.type !== null);
   const sorts = sortKeys;
   const visible = useMemo(() => applyFilters([...products], filters), [products, filters]);
+  // The cards shown before the last filter change: only cards not among them fade in. On the first render
+  // (server HTML included) every card counts as already shown, so nothing starts hidden.
+  const [prevVisible, setPrevVisible] = useState(visible);
+  const [before, setBefore] = useState(() => new Set(visible.map((p) => p.slug)));
+  if (visible !== prevVisible) {
+    setPrevVisible(visible);
+    setBefore(new Set(prevVisible.map((p) => p.slug)));
+  }
   const counts = useMemo(() => facetCounts(products, filters), [products, filters]);
   const nActive = activeCount(filters);
   const showPromo = nActive === 0 && filters.sort === "featured";
@@ -145,23 +153,24 @@ export function CatalogView({
             <EmptyState t={t} onClear={() => change({ ...emptyFilters, sort: filters.sort })} />
           ) : (
             <ul className="grid grid-cols-2 gap-x-3 gap-y-12 lg:grid-cols-3">
-              <AnimatePresence mode="popLayout" initial={false}>
-                {visible.flatMap((p, i) => {
-                  const card = (
-                    <motion.li
-                      key={p.slug}
-                      layout={!reduce}
-                      initial={{ opacity: 0, y: reduce ? 0 : 16 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.5, ease: EASE }}
-                    >
-                      <ProductCard product={p} t={t} lang={lang} preload={i < 3} />
-                    </motion.li>
-                  );
-                  return showPromo && i === 6 ? [<Promo key="promo" t={t} lang={lang} />, card] : [card];
-                })}
-              </AnimatePresence>
+              {/*
+                No layout or exit animation: with ~70 cards, sliding them to their new places made the matching
+                cards arrive late from below the fold while the leaving ones faded over the filter chips. Cards
+                that stay jump into place and leaving cards go at once; only cards a filter brings in fade, briefly.
+              */}
+              {visible.flatMap((p, i) => {
+                const card = (
+                  <motion.li
+                    key={p.slug}
+                    initial={!reduce && !before.has(p.slug) ? { opacity: 0 } : false}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.25, ease: EASE }}
+                  >
+                    <ProductCard product={p} t={t} lang={lang} preload={i < 3} />
+                  </motion.li>
+                );
+                return showPromo && i === 6 ? [<Promo key="promo" t={t} lang={lang} />, card] : [card];
+              })}
             </ul>
           )}
         </div>
