@@ -46,7 +46,8 @@ export function ProductCard({
 }) {
   const colorLabel =
     product.colors.length === 1 ? t.colorOne : t.colorMany.replace("{n}", String(product.colors.length));
-  // Nike style thumbnails under the photo: hovering one shows it in the main image.
+  // Nike style thumbnails under the photo: hovering one shows it in the main image, and it stays
+  // there after the pointer leaves (no snapping back to the first photo), so the card doesn't flicker.
   const photos = [product.image, ...(product.gallery ?? [])]
     .filter((src, i, all) => src && all.indexOf(src) === i)
     .slice(0, MAX_THUMBS);
@@ -54,7 +55,7 @@ export function ProductCard({
   const preview = shown > 0 ? photos[shown] : null;
 
   return (
-    <article onMouseLeave={() => setShown(0)}>
+    <article>
       <Link href={`/${lang}/products/${product.slug}`} prefetch className="block">
         {/* Silver product backdrop (#ebebeb, also used in the product gallery): white photo backgrounds blend into it. */}
         <div className="relative isolate aspect-square overflow-hidden bg-[#ebebeb]">
