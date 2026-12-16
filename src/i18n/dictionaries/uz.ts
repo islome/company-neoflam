@@ -75,7 +75,7 @@ const uz = {
       "price-asc": "Narx: arzonidan",
       "price-desc": "Narx: qimmatidan",
     },
-    groups: { category: "Turkum", type: "Turi", color: "Rang", price: "Narx" },
+    groups: { brand: "Brend", category: "Turkum", type: "Turi", color: "Rang", price: "Narx" },
     categories: {
       cookware: "Oshxona idishlari",
       storage: "Saqlash idishlari",

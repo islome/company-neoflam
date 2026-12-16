@@ -19,7 +19,7 @@ type Props = {
 
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-/** Category list plus collapsible type, colour and price groups. Shared by sidebar and mobile sheet. */
+/** Category list plus collapsible brand, type, colour and price groups. Shared by sidebar and mobile sheet. */
 export function FilterGroups({ t, filters, counts, hasPrices, hasTypes, onChange }: Props) {
   return (
     <div className="flex flex-col">
@@ -40,6 +40,31 @@ export function FilterGroups({ t, filters, counts, hasPrices, hasTypes, onChange
           />
         ))}
       </ul>
+
+      {counts.brands.length > 0 && (
+        <Group title={t.groups.brand} selected={filters.brands.length}>
+          <ul className="flex flex-col gap-3">
+            {counts.brands.map(({ slug, name, count }) => {
+              const on = filters.brands.includes(slug);
+              return (
+                <li key={slug}>
+                  <label className="body-6 flex cursor-pointer items-center gap-3 text-ink has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-30">
+                    <input
+                      type="checkbox"
+                      checked={on}
+                      disabled={!on && count === 0}
+                      onChange={() => onChange({ ...filters, brands: toggle(filters.brands, slug) })}
+                      className="size-5 rounded-md accent-ink"
+                    />
+                    <span className="flex-1">{name}</span>
+                    <span className="caption-5 text-ink-soft">{count}</span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        </Group>
+      )}
 
       {(hasTypes || filters.types.length > 0) && (
         <Group title={t.groups.type} selected={filters.types.length}>

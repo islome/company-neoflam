@@ -77,7 +77,7 @@ const ru: Dictionary = {
       "price-asc": "Цена: по возрастанию",
       "price-desc": "Цена: по убыванию",
     },
-    groups: { category: "Категория", type: "Тип", color: "Цвет", price: "Цена" },
+    groups: { brand: "Бренд", category: "Категория", type: "Тип", color: "Цвет", price: "Цена" },
     categories: {
       cookware: "Посуда для готовки",
       storage: "Контейнеры для хранения",

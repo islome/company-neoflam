@@ -18,10 +18,32 @@ export type Filters = {
   types: TypeKey[];
   colors: ColorKey[];
   prices: PriceKey[];
+  /** Brand (collection) slugs, see brandSlug. */
+  brands: string[];
   sort: SortKey;
 };
 
-export const emptyFilters: Filters = { category: null, types: [], colors: [], prices: [], sort: "featured" };
+export const emptyFilters: Filters = { category: null, types: [], colors: [], prices: [], brands: [], sort: "featured" };
+
+/** URL value for a brand (the product's collection): "FIKA Apex" → "fika-apex". */
+export const brandSlug = (collection: string) =>
+  collection
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+/** The brands that have products, most products first, as { slug, name } with the name in capitals. */
+export function brandOptions(products: Product[]): { slug: string; name: string }[] {
+  const tally = new Map<string, { slug: string; name: string; n: number }>();
+  for (const p of products) {
+    if (!p.collection) continue;
+    const slug = brandSlug(p.collection);
+    const b = tally.get(slug) ?? { slug, name: p.collection.toUpperCase(), n: 0 };
+    b.n++;
+    tally.set(slug, b);
+  }
+  return [...tally.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)).map(({ slug, name }) => ({ slug, name }));
+}
 
 const list = <T extends string>(raw: string | null, allowed: readonly T[]) =>
   (raw ?? "").split(",").filter((v): v is T => (allowed as readonly string[]).includes(v));
@@ -35,6 +57,8 @@ export function parseFilters(params: URLSearchParams): Filters {
     types: list(params.get("type"), typeKeys),
     colors: list(params.get("color"), colorKeys),
     prices: list(params.get("price"), priceRanges.map((p) => p.key)),
+    // Brands come from the catalog, so any slug is kept here; one no product has simply matches nothing.
+    brands: (params.get("brand") ?? "").split(",").filter((v) => /^[a-z0-9-]+$/.test(v)),
     sort: sort && (sortKeys as readonly string[]).includes(sort) ? (sort as SortKey) : "featured",
   };
 }
@@ -45,13 +69,14 @@ export function serializeFilters(f: Filters): string {
   if (f.types.length) p.set("type", f.types.join(","));
   if (f.colors.length) p.set("color", f.colors.join(","));
   if (f.prices.length) p.set("price", f.prices.join(","));
+  if (f.brands.length) p.set("brand", f.brands.join(","));
   if (f.sort !== "featured") p.set("sort", f.sort);
   const s = p.toString();
   return s ? `?${s}` : "";
 }
 
 export const activeCount = (f: Filters) =>
-  (f.category ? 1 : 0) + f.types.length + f.colors.length + f.prices.length;
+  (f.category ? 1 : 0) + f.types.length + f.colors.length + f.prices.length + f.brands.length;
 
 const inPrice = (price: number | null, keys: PriceKey[]) =>
   price !== null &&
@@ -61,13 +86,14 @@ const inPrice = (price: number | null, keys: PriceKey[]) =>
   });
 
 /** Filters ignoring one group, used to count options inside that group. */
-type Group = "category" | "types" | "colors" | "prices";
+type Group = "category" | "types" | "colors" | "prices" | "brands";
 
 function matches(p: Product, f: Filters, skip?: Group) {
   if (skip !== "category" && f.category && p.category !== f.category) return false;
   if (skip !== "types" && f.types.length && !(p.type && f.types.includes(p.type))) return false;
   if (skip !== "colors" && f.colors.length && !p.colors.some((c) => f.colors.includes(c))) return false;
   if (skip !== "prices" && f.prices.length && !inPrice(p.price, f.prices)) return false;
+  if (skip !== "brands" && f.brands.length && !(p.collection && f.brands.includes(brandSlug(p.collection)))) return false;
   return true;
 }
 
@@ -105,6 +131,10 @@ export function facetCounts(products: Product[], f: Filters) {
     types: count(typeKeys, "types", (p, k) => p.type === k),
     colors: count(colorKeys, "colors", (p, k) => p.colors.includes(k)),
     prices: count(priceRanges.map((r) => r.key), "prices", (p, k) => inPrice(p.price, [k])),
+    brands: brandOptions(products).map((b) => ({
+      ...b,
+      count: products.filter((p) => matches(p, f, "brands") && p.collection && brandSlug(p.collection) === b.slug).length,
+    })),
     total: products.filter((p) => matches(p, f, "category")).length,
   };
 }

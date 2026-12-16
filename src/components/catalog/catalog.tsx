@@ -139,7 +139,7 @@ export function CatalogView({
         </div>
 
         <div className="min-w-0 flex-1">
-          {nActive > 0 && <ActiveChips t={t} filters={filters} onChange={change} />}
+          {nActive > 0 && <ActiveChips t={t} filters={filters} brands={counts.brands} onChange={change} />}
 
           {visible.length === 0 ? (
             <EmptyState t={t} onClear={() => change({ ...emptyFilters, sort: filters.sort })} />
@@ -263,10 +263,12 @@ function SortMenu({
 function ActiveChips({
   t,
   filters,
+  brands,
   onChange,
 }: {
   t: Dictionary["catalog"];
   filters: Filters;
+  brands: { slug: string; name: string }[];
   onChange: (f: Filters) => void;
 }) {
   const chips = [
@@ -282,6 +284,11 @@ function ActiveChips({
       key: `c-${c}`,
       label: t.colors[c],
       remove: () => onChange({ ...filters, colors: filters.colors.filter((x) => x !== c) }),
+    })),
+    ...filters.brands.map((b) => ({
+      key: `b-${b}`,
+      label: brands.find((x) => x.slug === b)?.name ?? b,
+      remove: () => onChange({ ...filters, brands: filters.brands.filter((x) => x !== b) }),
     })),
     ...filters.prices.map((p) => ({
       key: `p-${p}`,
