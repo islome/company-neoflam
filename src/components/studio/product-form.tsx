@@ -18,6 +18,7 @@ import { variantTypes, type Variant, type VariantType } from "@/data/variants";
 import type { StudioProduct } from "@/lib/catalog/products";
 import { Swatch } from "@/components/catalog/swatch";
 import { createImageUpload, deleteProduct, saveProduct } from "@/app/[lang]/studio/actions";
+import { fitPhoto, MAX_PHOTO_SIDE } from "@/lib/studio/fit-photo";
 
 type Props = {
   /** null for a new product. */
@@ -56,7 +57,10 @@ const toRow = (v: Variant): SizeRow => ({
 const TYPE_LABELS: Record<TypeKey, string> = { pots: "Pots", pans: "Frying pans", deep: "Deep pans" };
 
 const MAX_PHOTOS = 13;
+/** The bucket's limit, checked on what is uploaded (after a big photo is scaled down). */
 const MAX_BYTES = 10 * 1024 * 1024;
+/** A chosen file can be bigger than that: photos over MAX_PHOTO_SIDE are scaled down before the upload. */
+const MAX_INPUT_BYTES = 40 * 1024 * 1024;
 
 /** "Chou Chou ‘Mini’" → "chou-chou-mini" */
 export const slugify = (name: string) =>
@@ -114,16 +118,31 @@ export function ProductForm({
     for (const file of list) {
       try {
         if (!file.type.startsWith("image/")) throw new Error(`${file.name} isn't an image.`);
-        if (file.size > MAX_BYTES) throw new Error(`${file.name} is over 10 MB.`);
-        const ext = file.name.split(".").pop() ?? "";
+        if (file.size > MAX_INPUT_BYTES) throw new Error(`${file.name} is over 40 MB.`);
+        // Up to 3000 × 3000 the photo goes up untouched; a bigger one is scaled down to fit first.
+        const fitted = await fitPhoto(file);
+        if (fitted.file.size > MAX_BYTES) {
+          throw new Error(
+            fitted.resized
+              ? `${file.name} is still over 10 MB after scaling it down.`
+              : `${file.name} is over 10 MB. Save it as JPG or WebP and try again.`,
+          );
+        }
+        const ext = fitted.file.name.split(".").pop() ?? "";
         const slot = await createImageUpload(ext);
         if (!slot.ok) throw new Error(slot.error);
         const body = new FormData();
         body.append("cacheControl", "31536000");
-        body.append("", file);
+        body.append("", fitted.file);
         const res = await fetch(slot.signedUrl, { method: "PUT", body });
         if (!res.ok) throw new Error(`Upload of ${file.name} failed (${res.status}).`);
         setPhotos((p) => [...p, slot.publicUrl]);
+        if (fitted.resized) {
+          setMessage({
+            tone: "ok",
+            text: `${file.name} was larger than ${MAX_PHOTO_SIDE} × ${MAX_PHOTO_SIDE}, so it was scaled down to ${fitted.width} × ${fitted.height}.`,
+          });
+        }
       } catch (e) {
         setMessage({ tone: "error", text: e instanceof Error ? e.message : "Upload failed." });
       } finally {
@@ -343,6 +362,10 @@ export function ProductForm({
 
       <fieldset className="mt-5">
         <legend className="caption-5 text-ink-soft">Photos (the first one is the main photo in the shop)</legend>
+        <p className="caption-5 mt-1 text-ink-soft">
+          Up to {MAX_PHOTO_SIDE} × {MAX_PHOTO_SIDE} px a photo is uploaded exactly as it is; a bigger one is scaled
+          down to fit.
+        </p>
         <ul className="mt-2 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-5">
           {photos.map((src, i) => (
             <li key={src} className="group relative">
