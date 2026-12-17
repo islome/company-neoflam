@@ -8,6 +8,7 @@ export type PickOption = {
   price: number | null;
   colors: ColorKey[];
   collection: string | null;
+  brand: string;
   category: CategoryKey;
   features: FeatureKey[];
   active: boolean;
@@ -24,6 +25,7 @@ export function toPickOptions(products: (Product & { active: boolean })[]): Pick
     price: p.price,
     colors: p.colors,
     collection: p.collection ?? null,
+    brand: p.brand || "Neoflam",
     category: p.category,
     features: p.features ?? [],
     active: p.active,

@@ -19,7 +19,7 @@ type Props = {
 
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-/** Category list plus collapsible brand, type, colour and price groups. Shared by sidebar and mobile sheet. */
+/** Category list plus collapsible brand, collection, type, colour and price groups. Shared by sidebar and mobile sheet. */
 export function FilterGroups({ t, filters, counts, hasPrices, hasTypes, onChange }: Props) {
   return (
     <div className="flex flex-col">
@@ -43,26 +43,21 @@ export function FilterGroups({ t, filters, counts, hasPrices, hasTypes, onChange
 
       {counts.brands.length > 0 && (
         <Group title={t.groups.brand} selected={filters.brands.length}>
-          <ul className="flex flex-col gap-3">
-            {counts.brands.map(({ slug, name, count }) => {
-              const on = filters.brands.includes(slug);
-              return (
-                <li key={slug}>
-                  <label className="body-6 flex cursor-pointer items-center gap-3 text-ink has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-30">
-                    <input
-                      type="checkbox"
-                      checked={on}
-                      disabled={!on && count === 0}
-                      onChange={() => onChange({ ...filters, brands: toggle(filters.brands, slug) })}
-                      className="size-5 rounded-md accent-ink"
-                    />
-                    <span className="flex-1">{name}</span>
-                    <span className="caption-5 text-ink-soft">{count}</span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
+          <NameList
+            options={counts.brands}
+            selected={filters.brands}
+            onToggle={(slug) => onChange({ ...filters, brands: toggle(filters.brands, slug) })}
+          />
+        </Group>
+      )}
+
+      {counts.collections.length > 0 && (
+        <Group title={t.groups.collection} selected={filters.collections.length}>
+          <NameList
+            options={counts.collections}
+            selected={filters.collections}
+            onToggle={(slug) => onChange({ ...filters, collections: toggle(filters.collections, slug) })}
+          />
         </Group>
       )}
 
@@ -199,5 +194,39 @@ function Group({ title, selected, children }: { title: string; selected: number;
       </button>
       {open && <div className="pt-4">{children}</div>}
     </div>
+  );
+}
+
+/** Checkboxes for brands or collections, with how many products each would show. */
+function NameList({
+  options,
+  selected,
+  onToggle,
+}: {
+  options: { slug: string; name: string; count: number }[];
+  selected: string[];
+  onToggle: (slug: string) => void;
+}) {
+  return (
+    <ul className="flex flex-col gap-3">
+      {options.map(({ slug, name, count }) => {
+        const on = selected.includes(slug);
+        return (
+          <li key={slug}>
+            <label className="body-6 flex cursor-pointer items-center gap-3 text-ink has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-30">
+              <input
+                type="checkbox"
+                checked={on}
+                disabled={!on && count === 0}
+                onChange={() => onToggle(slug)}
+                className="size-5 rounded-md accent-ink"
+              />
+              <span className="flex-1">{name}</span>
+              <span className="caption-5 text-ink-soft">{count}</span>
+            </label>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

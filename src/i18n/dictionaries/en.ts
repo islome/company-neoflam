@@ -77,7 +77,7 @@ const en: Dictionary = {
       "price-asc": "Price: low to high",
       "price-desc": "Price: high to low",
     },
-    groups: { brand: "Brand", category: "Category", type: "Type", color: "Colour", price: "Price" },
+    groups: { brand: "Brand", collection: "Collection", category: "Category", type: "Type", color: "Colour", price: "Price" },
     categories: {
       cookware: "Cookware",
       storage: "Food storage",

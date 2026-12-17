@@ -61,6 +61,9 @@ const toRow = (v: Variant): SizeRow => ({
 /** Cookware types. They decide which home page card ("Pots", "Frying pans", "Deep pans") lists the product. */
 const TYPE_LABELS: Record<TypeKey, string> = { pots: "Pots", pans: "Frying pans", deep: "Deep pans" };
 
+const uniqueSorted = (list: (string | null | undefined)[]) =>
+  [...new Set(list.filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b));
+
 /** "Chou Chou ‘Mini’" → "chou-chou-mini" */
 export const slugify = (name: string) =>
   name
@@ -95,6 +98,8 @@ export function ProductForm({
   const [colors, setColors] = useState<ColorKey[]>(product?.colors ?? []);
   const [features, setFeatures] = useState<FeatureKey[]>(product?.features ?? []);
   const [price, setPrice] = useState(product?.price != null ? String(product.price) : "");
+  const [brand, setBrand] = useState(product?.brand ?? "Neoflam");
+  const [collection, setCollection] = useState(product?.collection ?? "");
   const [tagline, setTagline] = useState(product?.tagline ?? { uz: "", ru: "", en: "" });
   // Drop empty photo addresses (some imported products have none), so the first real photo becomes the main one.
   const [photos, setPhotos] = useState<string[]>(
@@ -134,6 +139,8 @@ export function ProductForm({
         code: r.code.trim() || null,
       })),
       setItems,
+      brand,
+      collection,
       active,
     });
     if (!result.ok) {
@@ -240,6 +247,28 @@ export function ProductForm({
             </select>
           </Field>
         )}
+        <Field label="Brand (the maker)">
+          <input value={brand} list="studio-brands" maxLength={40} onChange={(e) => setBrand(e.target.value)} className={inputClass} />
+        </Field>
+        <Field label="Collection (series, e.g. FIKA; empty for none)">
+          <input
+            value={collection}
+            list="studio-collections"
+            maxLength={40}
+            onChange={(e) => setCollection(e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+        <datalist id="studio-brands">
+          {uniqueSorted(["Neoflam", ...(setOptions ?? []).map((o) => o.brand)]).map((b) => (
+            <option key={b} value={b} />
+          ))}
+        </datalist>
+        <datalist id="studio-collections">
+          {uniqueSorted((setOptions ?? []).map((o) => o.collection)).map((c) => (
+            <option key={c} value={c} />
+          ))}
+        </datalist>
         <Field label="Price (UZS, empty = “price coming soon”)">
           <input
             type="number"

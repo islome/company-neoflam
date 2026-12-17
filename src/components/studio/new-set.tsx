@@ -19,7 +19,7 @@ type Props = {
   lang: string;
   canSave: boolean;
   options: PickOption[];
-  /** Brands (collections) already in the catalog, offered while typing. */
+  /** Collections (series) already in the catalog, offered while typing. */
   brands: string[];
   colorNames: Record<ColorKey, string>;
   categoryNames: Record<CategoryKey, string>;
@@ -178,6 +178,7 @@ function SetForm({
 
   // What the set takes from its pieces until changed here.
   const brandsOfPieces = [...new Set(pieces.map((p) => p.collection))];
+  const makers = [...new Set(pieces.map((p) => p.brand))];
   const auto = {
     brand: brandsOfPieces.length === 1 ? (brandsOfPieces[0] ?? "") : "",
     colors: shared(pieces.map((p) => p.colors), colorKeys),
@@ -232,6 +233,8 @@ function SetForm({
       variants: [],
       setItems: items,
       collection: value.brand.trim() || null,
+      // The maker: the one all pieces share (Neoflam for nearly everything).
+      brand: makers.length === 1 ? makers[0] : "Neoflam",
       active,
     });
     if (!result.ok) {
@@ -300,7 +303,7 @@ function SetForm({
             className={inputClass}
           />
         </Field>
-        <Field label={brand === null && auto.brand ? "Brand (same as the pieces)" : "Brand"}>
+        <Field label={brand === null && auto.brand ? "Collection (same as the pieces)" : "Collection (series)"}>
           <input
             value={value.brand}
             list="set-brands"

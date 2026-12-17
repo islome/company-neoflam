@@ -212,6 +212,8 @@ export type ProductInput = {
    * edit it, the set form does.
    */
   collection?: string | null;
+  /** Maker ("Neoflam"). Left out, the product keeps the one it has. */
+  brand?: string;
   active: boolean;
 };
 
@@ -276,6 +278,8 @@ export async function saveProduct(input: ProductInput): Promise<Result<{ slug: s
     const collection =
       input.collection === undefined ? undefined : String(input.collection ?? "").replace(/\s+/g, " ").trim().slice(0, 40) || null;
 
+    const brand = input.brand === undefined ? undefined : String(input.brand).replace(/\s+/g, " ").trim().slice(0, 40) || "Neoflam";
+
     const db = storage();
     if (setItems.length) {
       const { data: found, error: findError } = await db.from("products").select("slug").in("slug", setItems);
@@ -294,6 +298,7 @@ export async function saveProduct(input: ProductInput): Promise<Result<{ slug: s
       variants,
       set_items: setItems,
       ...(collection === undefined ? {} : { collection }),
+      ...(brand === undefined ? {} : { brand }),
       tagline_uz: tagline.uz,
       tagline_ru: tagline.ru,
       tagline_en: tagline.en,

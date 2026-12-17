@@ -104,6 +104,8 @@ export type Product = {
   variants?: Variant[];
   /** Collection (series) name, e.g. "FIKA" or "Bien". null for products outside a collection. */
   collection?: string | null;
+  /** Maker, e.g. "Neoflam" (nearly everything). The series is `collection`. */
+  brand?: string;
   /** The running offer on this product, if any. While a discount runs, `price` is the reduced price. */
   offer?: Offer | null;
   /** Price before the running discount (only set while one runs). */

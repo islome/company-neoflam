@@ -15,6 +15,8 @@ import {
   emptyFilters,
   facetCounts,
   parseFilters,
+  brandOptions,
+  collectionOptions,
   serializeFilters,
   sortKeys,
   type Filters,
@@ -32,11 +34,30 @@ type Props = { products: Product[]; t: Dictionary["catalog"]; lang: Locale };
 export function Catalog(props: Props) {
   const params = useSearchParams();
   const pathname = usePathname();
-  const filters = useMemo(() => parseFilters(new URLSearchParams(params.toString())), [params]);
+  const filters = useMemo(
+    () => withOldBrandLinks(parseFilters(new URLSearchParams(params.toString())), props.products),
+    [params, props.products],
+  );
   const onChange = (next: Filters) => {
     window.history.pushState(null, "", pathname + serializeFilters(next));
   };
   return <CatalogView {...props} filters={filters} onChange={onChange} />;
+}
+
+/**
+ * Before brands and collections were separate, ?brand= held collections (?brand=fika). Such a value that isn't a
+ * brand but is a collection moves to the collection filter, so old links still work.
+ */
+function withOldBrandLinks(f: Filters, products: Product[]): Filters {
+  const brands = new Set(brandOptions(products).map((b) => b.slug));
+  const collections = new Set(collectionOptions(products).map((c) => c.slug));
+  const moved = f.brands.filter((b) => !brands.has(b) && collections.has(b));
+  if (!moved.length) return f;
+  return {
+    ...f,
+    brands: f.brands.filter((b) => !moved.includes(b)),
+    collections: [...new Set([...f.collections, ...moved])],
+  };
 }
 
 export function CatalogView({
@@ -147,7 +168,7 @@ export function CatalogView({
         </div>
 
         <div className="min-w-0 flex-1">
-          {nActive > 0 && <ActiveChips t={t} filters={filters} brands={counts.brands} onChange={change} />}
+          {nActive > 0 && <ActiveChips t={t} filters={filters} brands={counts.brands} collections={counts.collections} onChange={change} />}
 
           {visible.length === 0 ? (
             <EmptyState t={t} onClear={() => change({ ...emptyFilters, sort: filters.sort })} />
@@ -273,11 +294,13 @@ function ActiveChips({
   t,
   filters,
   brands,
+  collections,
   onChange,
 }: {
   t: Dictionary["catalog"];
   filters: Filters;
   brands: { slug: string; name: string }[];
+  collections: { slug: string; name: string }[];
   onChange: (f: Filters) => void;
 }) {
   const chips = [
@@ -298,6 +321,11 @@ function ActiveChips({
       key: `b-${b}`,
       label: brands.find((x) => x.slug === b)?.name ?? b,
       remove: () => onChange({ ...filters, brands: filters.brands.filter((x) => x !== b) }),
+    })),
+    ...filters.collections.map((c) => ({
+      key: `col-${c}`,
+      label: collections.find((x) => x.slug === c)?.name ?? c,
+      remove: () => onChange({ ...filters, collections: filters.collections.filter((x) => x !== c) }),
     })),
     ...filters.prices.map((p) => ({
       key: `p-${p}`,
