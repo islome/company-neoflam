@@ -16,6 +16,7 @@ import type { StudioProduct } from "@/lib/catalog/products";
 import { toPickOptions } from "@/lib/studio/pick-options";
 import type { StudioGift } from "@/lib/studio/studio-gifts";
 import { ProductForm } from "./product-form";
+import { StudioNav } from "./studio-nav";
 import { fixedGlb, GlbFixFields, type FixedGlb } from "./glb-fix-fields";
 
 type Props = {
@@ -29,6 +30,8 @@ type Props = {
   variantTypeNames: Record<VariantType, string>;
   /** Each product's current gift, by slug. */
   gifts: Record<string, StudioGift>;
+  /** Orders still waiting for staff, for the Orders tab's badge. */
+  newOrders: number;
 };
 
 const STATUS: Record<StoredModel["source"] | "none", { label: string; className: string }> = {
@@ -47,6 +50,7 @@ export function StudioApp({
   featureNames,
   variantTypeNames,
   gifts,
+  newOrders,
 }: Props) {
   const { lang } = useParams<{ lang: string }>();
   const [query, setQuery] = useState("");
@@ -71,9 +75,10 @@ export function StudioApp({
 
   return (
     <div>
-      <header className="flex flex-wrap items-center justify-between gap-4">
+      <StudioNav lang={lang} active="products" newOrders={newOrders} />
+      <header className="mt-8 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="heading-4 text-ink">Studio</h1>
+          <h1 className="heading-4 text-ink">Products</h1>
           <p className="body-6 mt-1 text-ink-soft">
             {products.length} products · {sets} sets · {products.filter((p) => !p.active).length} hidden ·{" "}
             {products.length - missing} with 3D · {missing} without 3D

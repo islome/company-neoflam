@@ -1,11 +1,13 @@
 "use server";
 
+import { after } from "next/server";
 import { codes } from "@/config/promo-codes";
 import { hasLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getProducts } from "@/lib/catalog/products";
 import { getStores } from "@/lib/stores";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { notifyNewOrder } from "@/lib/telegram";
 import type { BagItem } from "@/lib/shop-store";
 import type { Product } from "@/data/catalog";
 import {
@@ -217,7 +219,10 @@ export async function placeOrder(input: {
       for (const r of link) if (r.error) console.error("[checkout] linking saved items failed:", r.error.message);
     }
 
-    return { ok: true, number: Number(order.number) };
+    // Tell staff in Telegram once the customer has their answer, so a slow Telegram never holds up the checkout.
+    const number = Number(order.number);
+    after(() => notifyNewOrder(number));
+    return { ok: true, number };
   } catch (e) {
     console.error("[checkout] placeOrder failed:", e instanceof Error ? e.message : JSON.stringify(e));
     return { ok: false, error: "failed" };

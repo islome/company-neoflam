@@ -6,6 +6,7 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { getStudioProducts } from "@/lib/catalog/products";
 import { getProductModels } from "@/lib/catalog/product-models";
 import { getStudioGifts } from "@/lib/studio/studio-gifts";
+import { countNewOrders } from "@/lib/studio/studio-orders";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { StudioApp } from "@/components/studio/studio-app";
 import { StudioGate } from "@/components/studio/studio-gate";
@@ -34,11 +35,12 @@ async function Studio({ params }: { params: PageProps<"/[lang]/studio">["params"
 }
 
 async function StudioHome({ lang }: { lang: Locale }) {
-  const [products, models, dict, gifts] = await Promise.all([
+  const [products, models, dict, gifts, newOrders] = await Promise.all([
     getStudioProducts(),
     getProductModels(),
     getDictionary(lang),
     getStudioGifts(),
+    countNewOrders(),
   ]);
   return (
     <StudioApp
@@ -51,6 +53,7 @@ async function StudioHome({ lang }: { lang: Locale }) {
       featureNames={dict.catalog.features}
       variantTypeNames={dict.detail.variantTypes}
       gifts={gifts}
+      newOrders={newOrders}
     />
   );
 }
