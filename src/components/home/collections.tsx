@@ -17,7 +17,7 @@ export async function Collections({
   lang: Locale;
 }) {
   // Only the card data goes to the browser, not every product.
-  const collections = (await getCollections(2)).map(
+  const collections = (await getCollections(2, t.setsName)).map(
     ({ slug, name, images, count, fromPrice }): CollectionSummary => ({ slug, name, images, count, fromPrice }),
   );
   if (!collections.length) return null;

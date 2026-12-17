@@ -17,6 +17,9 @@ import { getStudioProducts } from "@/lib/catalog/products";
 import { MODELS_BUCKET, MODELS_TAG } from "@/lib/catalog/product-models";
 import { requireStudio, signIn, signOut } from "@/lib/studio/studio-auth";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { getDictionary } from "@/i18n/get-dictionary";
+
+const OFFERS_TAG = "offers";
 
 export type LoginState = { error: string | null };
 
@@ -204,6 +207,11 @@ export type ProductInput = {
   variants: Variant[];
   /** For a set: slugs of the products it contains (each of their pages then shows the set). */
   setItems?: string[];
+  /**
+   * Brand / collection ("FIKA Apex", "Bien"). Left out, the product keeps the one it has: the product form doesn't
+   * edit it, the set form does.
+   */
+  collection?: string | null;
   active: boolean;
 };
 
@@ -265,6 +273,9 @@ export async function saveProduct(input: ProductInput): Promise<Result<{ slug: s
     if (setItems.length > 20) throw new Error("A set can list up to 20 products.");
     if (!setItems.every((s) => /^[a-z0-9-]{1,120}$/.test(s))) throw new Error("One of the set's products is invalid.");
 
+    const collection =
+      input.collection === undefined ? undefined : String(input.collection ?? "").replace(/\s+/g, " ").trim().slice(0, 40) || null;
+
     const db = storage();
     if (setItems.length) {
       const { data: found, error: findError } = await db.from("products").select("slug").in("slug", setItems);
@@ -282,6 +293,7 @@ export async function saveProduct(input: ProductInput): Promise<Result<{ slug: s
       gallery: photos.slice(1),
       variants,
       set_items: setItems,
+      ...(collection === undefined ? {} : { collection }),
       tagline_uz: tagline.uz,
       tagline_ru: tagline.ru,
       tagline_en: tagline.en,
@@ -324,16 +336,152 @@ export async function deleteProduct(slug: string): Promise<Result> {
     const { error } = await db.from("products").delete().eq("slug", slug);
     if (error) throw new Error(error.message);
     if (model) await db.from("product_models").delete().eq("slug", slug);
+    // Offers for this product: one only for it (such as a set's gift) goes with it; others just drop it.
+    const { data: linked } = await db.from("neoflam_offers").select("slug, product_slugs").contains("product_slugs", [slug]);
+    for (const offer of linked ?? []) {
+      const rest = (offer.product_slugs as string[]).filter((s) => s !== slug);
+      if (rest.length) await db.from("neoflam_offers").update({ product_slugs: rest }).eq("slug", offer.slug);
+      else await db.from("neoflam_offers").delete().eq("slug", offer.slug);
+    }
 
     const files = modelFiles(model);
     if (files.length) await db.storage.from(MODELS_BUCKET).remove(files);
+    // Keep photos something else still shows: a set made with "Use the pieces' photos" shares them with its
+    // pieces, and offers can reuse product photos as banners.
+    const [{ data: others, error: othersError }, { data: offers, error: offersError }] = await Promise.all([
+      db.from("products").select("image_url, gallery"),
+      db.from("neoflam_offers").select("gift_image, banner_image, page_image, badge_image"),
+    ]);
+    const inUse = new Set<string>([
+      ...(others ?? []).flatMap((o) => [o.image_url, ...(o.gallery ?? [])]),
+      ...(offers ?? []).flatMap((o) => [o.gift_image, o.banner_image, o.page_image, o.badge_image]),
+    ]);
     const photos = [product?.image_url, ...(product?.gallery ?? [])]
-      .map((u) => (typeof u === "string" ? ownPhotoPath(u) : null))
+      .filter((u): u is string => typeof u === "string" && !inUse.has(u))
+      .map(ownPhotoPath)
       .filter((p): p is string => !!p);
-    if (photos.length) await db.storage.from(IMAGES_BUCKET).remove(photos);
+    // Without the full picture, leave the photos: a stray file is harmless, a missing one isn't.
+    if (photos.length && !othersError && !offersError) await db.storage.from(IMAGES_BUCKET).remove(photos);
 
     updateTag(PRODUCTS_TAG);
     updateTag(MODELS_TAG);
+    updateTag(OFFERS_TAG);
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+type GiftNames = Record<"uz" | "ru" | "en", string>;
+const OFFER_TEXTS = ["title", "page_title", "text"] as const;
+
+/** An offer's texts for a gift: the set wording for sets ("Buy the set and get..."), plainer wording for products. */
+function giftTexts(product: string, g: GiftNames, isSet: boolean) {
+  return {
+    title_uz: `${product} + ${g.uz} sovg‘a`,
+    title_ru: `${product} + ${g.ru} в подарок`,
+    title_en: `${product} + ${g.en} as a gift`,
+    page_title_uz: isSet ? `Naborni xarid qiling — ${g.uz} bizdan sovg‘a!` : `Xarid qiling — ${g.uz} bizdan sovg‘a!`,
+    page_title_ru: isSet ? `Купите набор — ${g.ru} от нас в подарок!` : `Купите — ${g.ru} от нас в подарок!`,
+    page_title_en: isSet ? `Buy the set and get ${g.en} from us as a gift!` : `Buy it and get ${g.en} from us as a gift!`,
+    text_uz: `${product} xarid qilganlarga ${g.uz} sovg‘a qilinadi.`,
+    text_ru: isSet ? `При покупке набора ${product} — ${g.ru} в подарок.` : `При покупке ${product} — ${g.ru} в подарок.`,
+    text_en: `Every ${product} comes with ${g.en} as a gift.`,
+  };
+}
+
+/**
+ * Sets, changes or removes the free gift that comes with a product (or set): buying it adds `giftSlug`, another
+ * product in the shop, for free. `giftSlug` null removes the gift.
+ *
+ * The gift lives in a gift offer for this product alone. A new one gets texts in all three languages and the product's
+ * photo as its banner. Changing the gift keeps the offer's own wording (such as a New Year campaign) and only swaps
+ * the gift's name in it. Offers shared by several products are left to Supabase.
+ */
+export async function setProductGift(slug: string, giftSlug: string | null): Promise<Result> {
+  try {
+    await requireStudio();
+    if (slug === giftSlug) throw new Error("A product can't be its own gift.");
+    const db = storage();
+    const { data: product, error } = await db.from("products").select("slug, name, image_url, set_items").eq("slug", slug).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!product) throw new Error("That product no longer exists.");
+
+    const { data: offers, error: offersError } = await db
+      .from("neoflam_offers")
+      .select("slug, product_slugs, gift_name_uz, gift_name_ru, gift_name_en, title_uz, title_ru, title_en, page_title_uz, page_title_ru, page_title_en, text_uz, text_ru, text_en")
+      .eq("kind", "gift")
+      .contains("product_slugs", [slug]);
+    if (offersError) throw new Error(offersError.message);
+    const own = (offers ?? []).find((o) => (o.product_slugs as string[]).length === 1);
+    if (!own && offers?.length) {
+      throw new Error("This product's gift comes from an offer shared with other products. Change that offer in Supabase.");
+    }
+
+    if (giftSlug === null) {
+      if (own) {
+        const { error: deleteError } = await db.from("neoflam_offers").delete().eq("slug", own.slug);
+        if (deleteError) throw new Error(deleteError.message);
+      }
+    } else {
+      const { data: gift, error: giftError } = await db
+        .from("products")
+        .select("slug, name, image_url, colors, is_active")
+        .eq("slug", giftSlug)
+        .maybeSingle();
+      if (giftError) throw new Error(giftError.message);
+      if (!gift) throw new Error("The gift product no longer exists.");
+      if (!gift.is_active) throw new Error("The gift is hidden from the shop. Make it visible first, so its page opens.");
+
+      // Two products with the same name (the cream and the black Silicone Set): add the colour to tell them apart.
+      const { count } = await db.from("products").select("slug", { count: "exact", head: true }).eq("name", gift.name);
+      const colour = (count ?? 0) > 1 && gift.colors?.length === 1 ? (gift.colors[0] as ColorKey) : null;
+      const [uz, ru, en] = await Promise.all([getDictionary("uz"), getDictionary("ru"), getDictionary("en")]);
+      const named = (colors: Record<ColorKey, string>) => (colour ? `${gift.name}, ${colors[colour].toLowerCase()}` : gift.name);
+      const g: GiftNames = { uz: named(uz.catalog.colors), ru: named(ru.catalog.colors), en: named(en.catalog.colors) };
+      const fresh = giftTexts(product.name, g, (product.set_items ?? []).length > 0);
+      const gift_fields = {
+        gift_product_slug: gift.slug,
+        gift_name_uz: g.uz,
+        gift_name_ru: g.ru,
+        gift_name_en: g.en,
+        gift_image: gift.image_url || null,
+      };
+
+      if (own) {
+        // Keep the offer's wording: swap the old gift's name for the new one; texts without it are written afresh.
+        const texts: Record<string, string> = {};
+        for (const field of OFFER_TEXTS) {
+          for (const l of ["uz", "ru", "en"] as const) {
+            const key = `${field}_${l}` as const;
+            const old = (own as Record<string, string | null>)[`gift_name_${l}`];
+            const text = (own as Record<string, string | null>)[key];
+            texts[key] = text && old && text.includes(old) ? text.split(old).join(g[l]) : fresh[key];
+          }
+        }
+        const { error: updateError } = await db
+          .from("neoflam_offers")
+          .update({ ...gift_fields, ...texts, is_active: true, updated_at: new Date().toISOString() })
+          .eq("slug", own.slug);
+        if (updateError) throw new Error(updateError.message);
+      } else {
+        const { data: last } = await db.from("neoflam_offers").select("sort_order").order("sort_order", { ascending: false }).limit(1).maybeSingle();
+        const { error: insertError } = await db.from("neoflam_offers").insert({
+          slug: `${slug}-gift`.slice(0, 120),
+          kind: "gift",
+          product_slugs: [slug],
+          ...gift_fields,
+          ...fresh,
+          banner_image: product.image_url || null,
+          page_image: product.image_url || null,
+          sort_order: (last?.sort_order ?? 0) + 1,
+          is_active: true,
+        });
+        if (insertError) throw new Error(insertError.code === "23505" ? "A gift offer with this name already exists. Change it in Supabase." : insertError.message);
+      }
+    }
+    updateTag(OFFERS_TAG);
+    updateTag(PRODUCTS_TAG);
     return { ok: true };
   } catch (e) {
     return fail(e);

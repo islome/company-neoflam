@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { DownloadSimple, EyeSlash, ImageBroken, MagnifyingGlass, Plus, SignOut, Trash, UploadSimple } from "@phosphor-icons/react";
+import { DownloadSimple, EyeSlash, ImageBroken, MagnifyingGlass, Plus, SignOut, Stack, Trash, UploadSimple } from "@phosphor-icons/react";
 import { colorKeys, colorSwatch, type CategoryKey, type ColorKey, type FeatureKey } from "@/data/catalog";
 import type { ModelRecipe, Palette, Shape, StoredModel, ViewerModel } from "@/data/models";
 import type { VariantType } from "@/data/variants";
@@ -13,6 +13,8 @@ import { deleteModel, logout } from "@/app/[lang]/studio/actions";
 import { uploadModel } from "@/lib/studio/studio-model";
 import { buildGlb, hasLid, potHeightCm } from "@/lib/studio/model-builder";
 import type { StudioProduct } from "@/lib/catalog/products";
+import { toPickOptions } from "@/lib/studio/pick-options";
+import type { StudioGift } from "@/lib/studio/studio-gifts";
 import { ProductForm } from "./product-form";
 import { fixedGlb, GlbFixFields, type FixedGlb } from "./glb-fix-fields";
 
@@ -25,6 +27,8 @@ type Props = {
   categoryNames: Record<CategoryKey, string>;
   featureNames: Record<FeatureKey, string>;
   variantTypeNames: Record<VariantType, string>;
+  /** Each product's current gift, by slug. */
+  gifts: Record<string, StudioGift>;
 };
 
 const STATUS: Record<StoredModel["source"] | "none", { label: string; className: string }> = {
@@ -42,6 +46,7 @@ export function StudioApp({
   categoryNames,
   featureNames,
   variantTypeNames,
+  gifts,
 }: Props) {
   const { lang } = useParams<{ lang: string }>();
   const [query, setQuery] = useState("");
@@ -61,6 +66,8 @@ export function StudioApp({
   const missing = products.filter((p) => !models[p.slug]).length;
   // After a delete the selected slug is gone: fall back to the first product.
   const product = products.find((p) => p.slug === selected) ?? products[0];
+  const setOptions = useMemo(() => toPickOptions(products), [products]);
+  const sets = products.filter((p) => (p.setItems?.length ?? 0) > 0).length;
 
   return (
     <div>
@@ -68,8 +75,8 @@ export function StudioApp({
         <div>
           <h1 className="heading-4 text-ink">Studio</h1>
           <p className="body-6 mt-1 text-ink-soft">
-            {products.length} products · {products.filter((p) => !p.active).length} hidden · {products.length - missing} with 3D ·{" "}
-            {missing} without 3D
+            {products.length} products · {sets} sets · {products.filter((p) => !p.active).length} hidden ·{" "}
+            {products.length - missing} with 3D · {missing} without 3D
           </p>
         </div>
         <form action={logout}>
@@ -91,12 +98,20 @@ export function StudioApp({
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
         <aside>
-          <Link
-            href={`/${lang}/studio/new`}
-            className="caption-1 mb-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-ink px-4 py-2.5 text-white transition-opacity duration-300 hover:opacity-80"
-          >
-            <Plus weight="bold" className="size-4" /> New product
-          </Link>
+          <div className="mb-3 grid grid-cols-2 gap-2">
+            <Link
+              href={`/${lang}/studio/new`}
+              className="caption-1 inline-flex items-center justify-center gap-2 rounded-full bg-ink px-4 py-2.5 text-white transition-opacity duration-300 hover:opacity-80"
+            >
+              <Plus weight="bold" className="size-4" /> New product
+            </Link>
+            <Link
+              href={`/${lang}/studio/new-set`}
+              className="caption-1 inline-flex items-center justify-center gap-2 rounded-full border border-ink px-4 py-2.5 text-ink transition-colors duration-300 hover:bg-ink hover:text-white"
+            >
+              <Stack weight="bold" className="size-4" /> New set
+            </Link>
+          </div>
           <label className="relative block">
             <span className="sr-only">Find a product</span>
             <MagnifyingGlass className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-soft" />
@@ -131,6 +146,11 @@ export function StudioApp({
                     <span className="min-w-0 flex-1">
                       <span className="caption-1 block truncate text-ink">{p.name}</span>
                       <span className="mt-0.5 flex flex-wrap gap-1">
+                        {(p.setItems?.length ?? 0) > 0 && (
+                          <span className="caption-5 inline-flex items-center gap-1 rounded-full bg-[#fff1d6] px-2 py-0.5 text-[#7a4b00]">
+                            <Stack className="size-3" /> Set · {p.setItems?.length}
+                          </span>
+                        )}
                         {!p.active && (
                           <span className="caption-5 inline-flex items-center gap-1 rounded-full bg-ink px-2 py-0.5 text-white">
                             <EyeSlash className="size-3" /> Hidden
@@ -191,7 +211,8 @@ export function StudioApp({
                     colorNames={colorNames}
                     featureNames={featureNames}
                     variantTypeNames={variantTypeNames}
-                    setOptions={products.map((p) => ({ slug: p.slug, name: p.name }))}
+                    setOptions={setOptions}
+                    gift={gifts[product.slug] ?? null}
                     onSaved={() => setNotice(null)}
                     onDeleted={(slug) => {
                       const deleted = products.find((p) => p.slug === slug)?.name ?? slug;

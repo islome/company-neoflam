@@ -549,6 +549,7 @@ const ru: Dictionary = {
     all: "Все коллекции",
     pageEyebrow: "Коллекция",
     pageDescription: "Все товары коллекции Neoflam {name} с ценами.",
+    setsName: "Наборы",
   },
   stores: {
     pageTitle: "Найти магазин Neoflam",

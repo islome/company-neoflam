@@ -547,6 +547,8 @@ const uz = {
     all: "Barcha kolleksiyalar",
     pageEyebrow: "Kolleksiya",
     pageDescription: "Neoflam {name} kolleksiyasidagi barcha mahsulotlar va narxlari.",
+    /** Name of the collection that gathers every set (FIKA 6 set, APEX Black set...). */
+    setsName: "Naborlar",
   },
   stores: {
     pageTitle: "Neoflam do‘konini topish",
