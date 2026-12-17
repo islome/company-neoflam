@@ -5,7 +5,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { site } from "@/config/site";
 import { getStores } from "@/lib/stores";
 import { ORDER_SELECT, customerOrderCounts, toStudioOrder, type OrderRow } from "@/lib/studio/studio-orders";
-import { intlPhone, uzs, type StudioOrder } from "@/lib/studio/order-types";
+import { uzs, type StudioOrder } from "@/lib/studio/order-types";
 import type { ColorKey } from "@/data/catalog";
 
 /**
@@ -78,7 +78,6 @@ export async function recentChats(): Promise<{ id: string; title: string; type: 
 const MAX_LENGTH = 3900;
 
 const MONTHS = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentyabr", "oktyabr", "noyabr", "dekabr"];
-const LANGUAGES = { uz: "o‘zbek tili", ru: "rus tili", en: "ingliz tili" } as const;
 
 /** "17-dekabr 2026, 16:13" in Tashkent time (UTC+5, no daylight saving). */
 function tashkentTime(iso: string) {
@@ -88,123 +87,155 @@ function tashkentTime(iso: string) {
   return `${d.getUTCDate()}-${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${hh}:${mm}`;
 }
 
-/** A labelled line, left out when there is no value. Values are escaped here. */
-const field = (label: string, value: string | null | undefined) => (value ? `${label}: ${esc(value)}` : null);
+/** Width of a row inside a code block: fits a phone screen without wrapping. */
+const ROW = 32;
+
+/** "Mahsulotlar        1 699 000 so‘m": label left, value right, in a code block (not escaped). */
+function row(label: string, value: string) {
+  const gap = ROW - label.length - value.length;
+  return gap >= 1 ? label + " ".repeat(gap) + value : `${label} ${value}`;
+}
+
+/** "Viloyat   Toshkent shahri": label in a fixed column, left out when there is no value (not escaped). */
+const pair = (label: string, value: string | null | undefined, width = 10) => (value ? `${label.padEnd(width)}${value}` : null);
+
+/** A code block (shown in Telegram as a framed, monospaced box). Lines are escaped here. */
+const block = (lines: (string | null)[]) => `<pre>${esc(lines.filter((l): l is string => l !== null).join("\n"))}</pre>`;
 
 /**
- * The alert text for one order. Rule from the owner: every detail of the order, and all of it in Uzbek
- * (the site's own Uzbek wording is reused wherever it exists). Only what the customer typed (address,
- * note) and product names stay as they are.
+ * Phone in the form Telegram recognises as a phone number (no spaces), so staff can tap it to call.
+ * Telegram doesn't allow tel: links in messages, and "+998 77 666 55 44" with spaces isn't recognised.
+ */
+const callable = (digits: string) => `+998${digits.slice(0, 9)}`;
+
+/**
+ * The alert text for one order. Owner's rules: every detail of the order, all of it in Uzbek (the site's
+ * own Uzbek wording is reused where it exists), details in code blocks, a phone number staff can tap to
+ * call, and no email, site language or delivery-fee line. Only what the customer typed (address, note)
+ * and product names stay as written.
  */
 export async function orderAlert(o: StudioOrder, kind: "new" | "paid" = "new") {
   const [t, stores] = await Promise.all([getDictionary("uz"), getStores().catch(() => [])]);
   const colors = t.catalog.colors as Record<string, string>;
-  const out: (string | null)[] = [];
-  const blank = () => out.push("");
+  const toPay = o.total + (o.delivery ?? 0);
 
+  const head: string[] = [];
   if (kind === "paid") {
-    out.push(`✅ <b>Buyurtma №${o.number} to‘landi</b>`);
-    out.push(`💰 To‘langan summa: <b>${uzs(o.total + (o.delivery ?? 0))}</b>`);
-    out.push(`🕒 To‘langan vaqt: ${tashkentTime(new Date().toISOString())} (Toshkent vaqti)`);
-    out.push(`📅 Buyurtma berilgan: ${tashkentTime(o.createdAt)}`);
-    out.push(`📍 Buyurtma holati: ${t.account.status[o.status]}`);
+    head.push(`✅ <b>Buyurtma №${o.number} to‘landi</b>`);
+    head.push(
+      block([
+        row("Summa", uzs(toPay)),
+        row("To‘landi", tashkentTime(new Date().toISOString())),
+        row("Berildi", tashkentTime(o.createdAt)),
+        row("Holat", t.account.status[o.status]),
+      ]),
+    );
   } else {
-    out.push(`🛒 <b>Yangi buyurtma №${o.number}</b>`);
-    out.push(`🕒 ${tashkentTime(o.createdAt)} (Toshkent vaqti)`);
+    head.push(`🛒 <b>Yangi buyurtma №${o.number}</b>`);
+    head.push(`🕒 ${tashkentTime(o.createdAt)} (Toshkent vaqti)`);
   }
-  blank();
 
-  out.push("👤 <b>Mijoz</b>");
-  out.push(field("Ism", `${o.customer.firstName} ${o.customer.lastName}`.trim()));
-  // Plain text: Telegram makes phone numbers tappable itself, and rejects tel: links in messages.
-  out.push(`Telefon: ${intlPhone(o.customer.phone)}`);
-  out.push(field("Email", o.customer.email));
-  out.push(`Sayt tili: ${LANGUAGES[o.locale]}`);
-  out.push(o.customer.orders > 1 ? `Doimiy mijoz: bu uning ${o.customer.orders}-buyurtmasi` : "Yangi mijoz: birinchi buyurtmasi");
-  blank();
+  const customer = [
+    `👤 <b>${esc(`${o.customer.firstName} ${o.customer.lastName}`.trim())}</b>`,
+    `📞 ${callable(o.customer.phone)}`,
+    o.customer.orders > 1 ? `Doimiy mijoz · ${o.customer.orders}-buyurtmasi` : "Yangi mijoz · birinchi buyurtmasi",
+  ].join("\n");
 
+  let place: string;
   if (o.method === "ship") {
     const a = o.address;
-    out.push("🚚 <b>Yetkazib berish (kuryer orqali)</b>");
-    out.push(field("Viloyat", a.region));
-    out.push(field("Shahar / tuman", a.city));
-    out.push(field("Ko‘cha", a.street));
-    out.push(field("Uy", a.house));
-    out.push(field("Xonadon", a.apartment));
-    out.push(field("Kuryer uchun izoh", a.note));
+    place = [
+      "📍 <b>Manzil · kuryer orqali</b>",
+      block([
+        pair("Viloyat", a.region),
+        pair("Tuman", a.city),
+        pair("Ko‘cha", a.street),
+        pair("Uy", a.house),
+        pair("Xonadon", a.apartment),
+        pair("Izoh", a.note),
+      ]),
+    ].join("\n");
   } else {
     const store = stores.find((s) => s.id === o.pickup?.store);
-    out.push("🏬 <b>Do‘kondan olib ketish</b>");
-    // Without the store list, the address saved with the order (as the customer saw it) is enough.
-    out.push(field("Do‘kon", store ? `${store.name}, ${store.city.uz}` : null));
-    out.push(field("Manzil", store?.address ?? o.pickup?.address ?? null));
-    out.push(field("Ish vaqti", store?.hours));
+    place = [
+      "🏬 <b>Do‘kondan olib ketish</b>",
+      block([
+        // Without the store list, the address saved with the order (as the customer saw it) is enough.
+        pair("Do‘kon", store ? `${store.name}, ${store.city.uz}` : null),
+        pair("Manzil", store?.address ?? o.pickup?.address ?? null),
+        pair("Ish vaqti", store?.hours),
+      ]),
+    ].join("\n");
   }
-  blank();
 
   const bought = o.items.filter((i) => !i.gift);
   const gifts = o.items.filter((i) => i.gift);
   const pieces = bought.reduce((n, i) => n + i.qty, 0);
-  out.push(`📦 <b>Mahsulotlar (${pieces} dona)</b>`);
   const itemLines = bought.map((i, k) => {
-    const lines = [`${k + 1}. <b>${esc(i.name)}</b>`];
     const detail = [
       i.color ? `Rang: ${colors[i.color as ColorKey] ?? i.color}` : null,
-      i.variant ? `O‘lcham: ${t.detail.variantTypes[i.variant.type]} ${sizeLabel(i.variant, t.detail)}` : null,
+      i.variant ? `${t.detail.variantTypes[i.variant.type]} ${sizeLabel(i.variant, t.detail)}` : null,
       i.variant?.code ? `Kod: ${i.variant.code}` : null,
     ].filter(Boolean);
-    if (detail.length) lines.push(`    ${esc(detail.join(" · "))}`);
-    lines.push(`    ${i.qty} × ${uzs(i.unitPrice)} = <b>${uzs(i.total)}</b>`);
-    if (i.listPrice) lines.push(`    Aksiyagacha narxi: <s>${uzs(i.listPrice)}</s>`);
-    return lines.join("\n");
+    return [
+      `${k + 1}. ${i.name}`,
+      detail.length ? `   ${detail.join(" · ")}` : null,
+      `   ${i.qty} × ${uzs(i.unitPrice)} = ${uzs(i.total)}`,
+      i.listPrice ? `   Aksiyagacha: ${uzs(i.listPrice)}` : null,
+    ]
+      .filter((l): l is string => l !== null)
+      .join("\n");
   });
-  out.push(...itemLines);
-  for (const g of gifts) out.push(`🎁 <b>Sovg‘a (bepul):</b> ${esc(g.name)} × ${g.qty} — buyurtmaga qo‘shib qadoqlang`);
-  blank();
+  const giftLines = gifts.map((g) => `🎁 Sovg‘a (bepul): ${g.name} × ${g.qty}\n   Buyurtmaga qo‘shib qadoqlang`);
+  const items = (shown: string[], more: number) =>
+    [
+      `📦 <b>Mahsulotlar · ${pieces} dona</b>`,
+      block([
+        shown.join("\n\n"),
+        more > 0 ? `\n… yana ${more} ta mahsulot: to‘liq ro‘yxat Studio’da` : null,
+        giftLines.length ? `\n${giftLines.join("\n")}` : null,
+      ]),
+    ].join("\n");
 
-  out.push("💰 <b>Hisob</b>");
-  out.push(`Mahsulotlar: ${uzs(o.subtotal)}`);
-  if (o.offerSavings > 0) out.push(`Aksiya chegirmasi (narxlarga kiritilgan): −${uzs(o.offerSavings)}`);
-  if (o.promo) out.push(`Promo-kod <code>${esc(o.promo.code)}</code>${o.promo.percent ? ` (−${o.promo.percent}%)` : ""}: −${uzs(o.promo.off)}`);
-  if (o.voucher) out.push(`Sovg‘a sertifikati <code>${esc(o.voucher.code)}</code>: −${uzs(o.voucher.off)}`);
-  if (o.method === "ship") {
-    out.push(o.delivery === null ? "Yetkazib berish: narxi alohida belgilanadi" : `Yetkazib berish: ${o.delivery === 0 ? "bepul" : uzs(o.delivery)}`);
-  } else {
-    out.push("Olib ketish: bepul");
-  }
-  const toPay = o.total + (o.delivery ?? 0);
-  out.push(`<b>Jami to‘lov: ${uzs(toPay)}</b>${o.method === "ship" && o.delivery === null ? " + yetkazib berish" : ""}`);
-  blank();
+  const money = [
+    "💰 <b>Hisob</b>",
+    block([
+      row("Mahsulotlar", uzs(o.subtotal)),
+      o.offerSavings > 0 ? row("Aksiya chegirmasi", `−${uzs(o.offerSavings)}`) : null,
+      // Codes can be long, so each goes on its own line under its row to keep the amounts lined up.
+      o.promo ? row(`Promo-kod${o.promo.percent ? ` −${o.promo.percent}%` : ""}`, `−${uzs(o.promo.off)}`) : null,
+      o.promo ? `└ ${o.promo.code}` : null,
+      o.voucher ? row("Sertifikat", `−${uzs(o.voucher.off)}`) : null,
+      o.voucher ? `└ ${o.voucher.code}` : null,
+      // The delivery fee isn't listed (owner's choice); once staff set one, the total includes it.
+      "─".repeat(ROW),
+      row("Jami to‘lov", uzs(toPay)),
+    ]),
+  ].join("\n");
 
   const pay = o.payment.method === "cash" && o.method === "pickup" ? t.checkout.payMethods.cashPickup : t.checkout.payMethods[o.payment.method];
   const payState = { unpaid: t.account.unpaid, paid: t.account.paid, refunded: "Qaytarilgan" }[o.payment.status];
-  out.push("💳 <b>To‘lov</b>");
-  out.push(`Usul: ${pay}`);
-  out.push(`Holat: ${payState}`);
-  if (o.payment.method !== "cash" && o.payment.status === "unpaid") {
-    out.push("Onlayn to‘lov hali ulanmagan: mijozga qo‘ng‘iroq qilib, to‘lovni kelishib oling.");
-  }
+  const payment = [
+    `💳 <b>To‘lov:</b> ${pay} · <b>${payState}</b>`,
+    o.payment.method !== "cash" && o.payment.status === "unpaid"
+      ? "Onlayn to‘lov hali ulanmagan: mijozga qo‘ng‘iroq qilib, to‘lovni kelishib oling."
+      : null,
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   // Telegram only links real web addresses, so the Studio link is left out on a local dev server.
-  const tail = site.url.startsWith("https://")
-    ? ["", `<a href="${site.url}/uz/studio/orders?order=${o.number}">Buyurtmani Studio’da ochish →</a>`]
-    : [];
+  const link = site.url.startsWith("https://") ? `🔗 <a href="${site.url}/uz/studio/orders?order=${o.number}">Buyurtmani Studio’da ochish</a>` : null;
 
-  let text = [...out.filter((l): l is string => l !== null), ...tail].join("\n");
+  const compose = (itemsPart: string) =>
+    [head.join("\n"), customer, place, itemsPart, money, payment, link].filter(Boolean).join("\n\n");
+
+  let text = compose(items(itemLines, 0));
   // A very long order would go over Telegram's limit: list as many items as fit and point to the Studio.
   if (text.length > MAX_LENGTH) {
-    const head = out.slice(0, out.indexOf(`📦 <b>Mahsulotlar (${pieces} dona)</b>`) + 1).filter((l): l is string => l !== null);
-    const rest = out.slice(out.indexOf(itemLines[itemLines.length - 1]) + 1).filter((l): l is string => l !== null);
-    const fixed = [...head, ...rest, ...tail].join("\n").length + 80;
-    const shown: string[] = [];
-    let used = fixed;
-    for (const line of itemLines) {
-      if (used + line.length + 1 > MAX_LENGTH) break;
-      shown.push(line);
-      used += line.length + 1;
-    }
-    const more = `… yana ${itemLines.length - shown.length} ta mahsulot: to‘liq ro‘yxat Studio’da`;
-    text = [...head, ...shown, more, ...rest, ...tail].join("\n");
+    let fit = itemLines.length;
+    while (fit > 1 && compose(items(itemLines.slice(0, fit), itemLines.length - fit)).length > MAX_LENGTH) fit--;
+    text = compose(items(itemLines.slice(0, fit), itemLines.length - fit));
   }
   return text;
 }
@@ -233,11 +264,10 @@ export async function orderUpdate(o: StudioOrder, e: OrderChangeEvent) {
   const lines = [
     `${icon} <b>Buyurtma №${o.number}</b> · ${esc(`${o.customer.firstName} ${o.customer.lastName}`.trim())}`,
     change,
-    `Telefon: ${intlPhone(o.customer.phone)}`,
-    `Jami to‘lov: ${uzs(o.total + (o.delivery ?? 0))}${o.method === "ship" && o.delivery === null ? " + yetkazib berish" : ""} · ${PAYMENT_UZ[o.payment.status]}`,
-    `🕒 ${tashkentTime(new Date().toISOString())}`,
+    `📞 ${callable(o.customer.phone)}`,
+    block([row("Jami to‘lov", uzs(o.total + (o.delivery ?? 0))), row("To‘lov", PAYMENT_UZ[o.payment.status]), row("Vaqt", tashkentTime(new Date().toISOString()))]),
   ];
-  if (site.url.startsWith("https://")) lines.push(`<a href="${site.url}/uz/studio/orders?order=${o.number}">Studio’da ochish →</a>`);
+  if (site.url.startsWith("https://")) lines.push(`🔗 <a href="${site.url}/uz/studio/orders?order=${o.number}">Studio’da ochish</a>`);
   return lines.join("\n");
 }
 
