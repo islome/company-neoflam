@@ -5,6 +5,7 @@ import { hasLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getStudioProducts } from "@/lib/catalog/products";
+import { toPickOptions } from "@/lib/studio/pick-options";
 import { StudioGate } from "@/components/studio/studio-gate";
 import { NewProduct } from "@/components/studio/new-product";
 
@@ -42,7 +43,7 @@ async function Form({ lang }: { lang: Locale }) {
       categoryNames={dict.catalog.categories}
       featureNames={dict.catalog.features}
       variantTypeNames={dict.detail.variantTypes}
-      setOptions={products.map((p) => ({ slug: p.slug, name: p.name }))}
+      setOptions={toPickOptions(products)}
     />
   );
 }

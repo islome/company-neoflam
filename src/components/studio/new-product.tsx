@@ -8,6 +8,7 @@ import type { ViewerModel } from "@/data/models";
 import type { VariantType } from "@/data/variants";
 import { ProductModelViewer, type ModelLabels } from "@/components/product/product-model";
 import { uploadModel } from "@/lib/studio/studio-model";
+import type { PickOption } from "@/lib/studio/pick-options";
 import { ProductForm, type Note } from "./product-form";
 import { Check, Field, inspectGlb, inputClass, primaryButton, savedText, secondaryButton } from "./studio-app";
 import { fixedGlb, GlbFixFields, type FixedGlb } from "./glb-fix-fields";
@@ -21,7 +22,7 @@ type Props = {
   featureNames: Record<FeatureKey, string>;
   variantTypeNames: Record<VariantType, string>;
   /** Every product, for the "set contents" picker. */
-  setOptions: { slug: string; name: string }[];
+  setOptions: PickOption[];
 };
 
 type Upload = { file: File; fixed: FixedGlb; materials: string[]; animations: string[] };

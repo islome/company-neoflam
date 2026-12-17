@@ -16,14 +16,16 @@ import { CollectionsCarousel } from "@/components/home/collections-carousel";
 const PLACEHOLDER_SLUG = "__placeholder__";
 
 export async function generateStaticParams() {
-  const slugs = (await getCollections()).map((c) => c.slug);
+  // Any name will do here: only the web addresses are used.
+  const slugs = (await getCollections(1, "Sets")).map((c) => c.slug);
   return locales.flatMap((lang) => (slugs.length ? slugs : [PLACEHOLDER_SLUG]).map((slug) => ({ lang, slug })));
 }
 
 async function load(params: PageProps<"/[lang]/collections/[slug]">["params"]) {
   const { lang, slug } = await params;
   if (!hasLocale(lang)) notFound();
-  const collections = await getCollections();
+  const { collections: t } = await getDictionary(lang);
+  const collections = await getCollections(1, t.setsName);
   const collection = collections.find((c) => c.slug === slug);
   if (!collection) notFound();
   return { lang, collection, collections };

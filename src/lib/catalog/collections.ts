@@ -19,17 +19,27 @@ export const collectionSlug = (name: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
+/** Web address of the collection that gathers every set. */
+export const SETS_SLUG = "sets";
+
 /**
  * Collections built from the products' `collection` field, biggest first.
+ * With `setsName` (the localized "Sets"), a Sets collection comes first: every product that lists pieces (a set),
+ * whatever its brand, so a set made in the Studio joins it on its own.
  * Each lists cookware first, then storage, tableware and gadgets, in catalog order within each. `min` drops collections with fewer products (one product is a
  * product, not a collection to browse).
  */
-export async function getCollections(min = 1) {
+export async function getCollections(min = 1, setsName?: string) {
   const groups = new Map<string, { name: string; products: Product[] }>();
-  for (const p of await getProducts()) {
+  const products = await getProducts();
+  if (setsName) {
+    const sets = products.filter((p) => (p.setItems?.length ?? 0) > 0);
+    if (sets.length) groups.set(SETS_SLUG, { name: setsName, products: sets });
+  }
+  for (const p of products) {
     if (!p.collection) continue;
     const slug = collectionSlug(p.collection);
-    if (!slug) continue;
+    if (!slug || slug === SETS_SLUG) continue;
     const group = groups.get(slug) ?? { name: p.collection, products: [] };
     group.products.push(p);
     groups.set(slug, group);
@@ -37,7 +47,12 @@ export async function getCollections(min = 1) {
 
   return [...groups.entries()]
     .filter(([, g]) => g.products.length >= min)
-    .sort(([, a], [, b]) => b.products.length - a.products.length || a.name.localeCompare(b.name))
+    .sort(
+      ([aSlug, a], [bSlug, b]) =>
+        Number(bSlug === SETS_SLUG) - Number(aSlug === SETS_SLUG) ||
+        b.products.length - a.products.length ||
+        a.name.localeCompare(b.name),
+    )
     .map(([slug, g]) => {
       // Stable sort: the catalog order stays within each category.
       g.products.sort((a, b) => categoryKeys.indexOf(a.category) - categoryKeys.indexOf(b.category));
@@ -53,6 +68,6 @@ export async function getCollections(min = 1) {
     });
 }
 
-export async function getCollection(slug: string) {
-  return (await getCollections()).find((c) => c.slug === slug) ?? null;
+export async function getCollection(slug: string, setsName?: string) {
+  return (await getCollections(1, setsName)).find((c) => c.slug === slug) ?? null;
 }

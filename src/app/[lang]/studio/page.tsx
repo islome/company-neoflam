@@ -5,6 +5,7 @@ import { hasLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getStudioProducts } from "@/lib/catalog/products";
 import { getProductModels } from "@/lib/catalog/product-models";
+import { getStudioGifts } from "@/lib/studio/studio-gifts";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { StudioApp } from "@/components/studio/studio-app";
 import { StudioGate } from "@/components/studio/studio-gate";
@@ -33,7 +34,12 @@ async function Studio({ params }: { params: PageProps<"/[lang]/studio">["params"
 }
 
 async function StudioHome({ lang }: { lang: Locale }) {
-  const [products, models, dict] = await Promise.all([getStudioProducts(), getProductModels(), getDictionary(lang)]);
+  const [products, models, dict, gifts] = await Promise.all([
+    getStudioProducts(),
+    getProductModels(),
+    getDictionary(lang),
+    getStudioGifts(),
+  ]);
   return (
     <StudioApp
       products={products}
@@ -44,6 +50,7 @@ async function StudioHome({ lang }: { lang: Locale }) {
       categoryNames={dict.catalog.categories}
       featureNames={dict.catalog.features}
       variantTypeNames={dict.detail.variantTypes}
+      gifts={gifts}
     />
   );
 }

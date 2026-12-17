@@ -549,6 +549,7 @@ const en: Dictionary = {
     all: "All collections",
     pageEyebrow: "Collection",
     pageDescription: "Every product in the Neoflam {name} collection, with prices.",
+    setsName: "Sets",
   },
   stores: {
     pageTitle: "Find a Neoflam store",

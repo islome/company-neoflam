@@ -1,9 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, ImageSquare, Plus, Star, Trash, UploadSimple } from "@phosphor-icons/react";
+import { Plus, Trash } from "@phosphor-icons/react";
 import {
   categoryKeys,
   colorKeys,
@@ -17,8 +16,12 @@ import {
 import { variantTypes, type Variant, type VariantType } from "@/data/variants";
 import type { StudioProduct } from "@/lib/catalog/products";
 import { Swatch } from "@/components/catalog/swatch";
-import { createImageUpload, deleteProduct, saveProduct } from "@/app/[lang]/studio/actions";
-import { fitPhoto, MAX_PHOTO_SIDE } from "@/lib/studio/fit-photo";
+import { deleteProduct, saveProduct, setProductGift } from "@/app/[lang]/studio/actions";
+import type { PickOption } from "@/lib/studio/pick-options";
+import type { StudioGift } from "@/lib/studio/studio-gifts";
+import { GiftField, giftCard } from "./gift-field";
+import { IconButton, PhotoField } from "./photo-field";
+import { ProductPicker } from "./product-picker";
 
 type Props = {
   /** null for a new product. */
@@ -39,7 +42,9 @@ type Props = {
   /** Called after the product is deleted (existing products only). */
   onDeleted?: (slug: string) => void;
   /** Every product, for the "set contents" picker. Without it the field is hidden. */
-  setOptions?: { slug: string; name: string }[];
+  setOptions?: PickOption[];
+  /** The product's current gift (from its gift offer), if any. */
+  gift?: StudioGift | null;
 };
 
 export type Note = { tone: "ok" | "error"; text: string };
@@ -55,12 +60,6 @@ const toRow = (v: Variant): SizeRow => ({
 
 /** Cookware types. They decide which home page card ("Pots", "Frying pans", "Deep pans") lists the product. */
 const TYPE_LABELS: Record<TypeKey, string> = { pots: "Pots", pans: "Frying pans", deep: "Deep pans" };
-
-const MAX_PHOTOS = 13;
-/** The bucket's limit, checked on what is uploaded (after a big photo is scaled down). */
-const MAX_BYTES = 10 * 1024 * 1024;
-/** A chosen file can be bigger than that: photos over MAX_PHOTO_SIDE are scaled down before the upload. */
-const MAX_INPUT_BYTES = 40 * 1024 * 1024;
 
 /** "Chou Chou ‘Mini’" → "chou-chou-mini" */
 export const slugify = (name: string) =>
@@ -85,6 +84,7 @@ export function ProductForm({
   children,
   onDeleted,
   setOptions,
+  gift = null,
 }: Props) {
   const isNew = product === null;
   const [name, setName] = useState(product?.name ?? "");
@@ -103,61 +103,15 @@ export function ProductForm({
   const [sizes, setSizes] = useState<SizeRow[]>((product?.variants ?? []).map(toRow));
   const [active, setActive] = useState(product?.active ?? true);
   const [setItems, setSetItems] = useState<string[]>(product?.setItems ?? []);
+  // The gift is saved with the product, only when changed here.
+  const [giftSlug, setGiftSlug] = useState<string | null>(gift?.giftSlug ?? null);
+  const [giftEdited, setGiftEdited] = useState(false);
   const [uploading, setUploading] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Note | null>(null);
   const router = useRouter();
 
   useEffect(() => onColorsChange?.(colors), [colors, onColorsChange]);
-
-  const upload = async (files: FileList | null) => {
-    if (!files?.length) return;
-    setMessage(null);
-    const list = [...files].slice(0, MAX_PHOTOS - photos.length);
-    setUploading((n) => n + list.length);
-    for (const file of list) {
-      try {
-        if (!file.type.startsWith("image/")) throw new Error(`${file.name} isn't an image.`);
-        if (file.size > MAX_INPUT_BYTES) throw new Error(`${file.name} is over 40 MB.`);
-        // Up to 3000 × 3000 the photo goes up untouched; a bigger one is scaled down to fit first.
-        const fitted = await fitPhoto(file);
-        if (fitted.file.size > MAX_BYTES) {
-          throw new Error(
-            fitted.resized
-              ? `${file.name} is still over 10 MB after scaling it down.`
-              : `${file.name} is over 10 MB. Save it as JPG or WebP and try again.`,
-          );
-        }
-        const ext = fitted.file.name.split(".").pop() ?? "";
-        const slot = await createImageUpload(ext);
-        if (!slot.ok) throw new Error(slot.error);
-        const body = new FormData();
-        body.append("cacheControl", "31536000");
-        body.append("", fitted.file);
-        const res = await fetch(slot.signedUrl, { method: "PUT", body });
-        if (!res.ok) throw new Error(`Upload of ${file.name} failed (${res.status}).`);
-        setPhotos((p) => [...p, slot.publicUrl]);
-        if (fitted.resized) {
-          setMessage({
-            tone: "ok",
-            text: `${file.name} was larger than ${MAX_PHOTO_SIDE} × ${MAX_PHOTO_SIDE}, so it was scaled down to ${fitted.width} × ${fitted.height}.`,
-          });
-        }
-      } catch (e) {
-        setMessage({ tone: "error", text: e instanceof Error ? e.message : "Upload failed." });
-      } finally {
-        setUploading((n) => n - 1);
-      }
-    }
-  };
-
-  const move = (i: number, to: number) =>
-    setPhotos((p) => {
-      const next = [...p];
-      const [item] = next.splice(i, 1);
-      next.splice(to, 0, item);
-      return next;
-    });
 
   const save = async () => {
     setBusy(true);
@@ -191,6 +145,12 @@ export function ProductForm({
       tone: "ok",
       text: active ? "Saved. The shop shows the changes now." : "Saved. This product is hidden from the shop.",
     };
+    if (giftEdited) {
+      const done = await setProductGift(result.slug, giftSlug);
+      note = done.ok
+        ? { tone: "ok", text: `${note.text} ${giftSlug ? "The gift is set." : "The gift was removed."}` }
+        : { tone: "error", text: `The product was saved, but its gift wasn't: ${done.error}` };
+    }
     if (afterSave) {
       try {
         const extra = await afterSave(result.slug, (text) => setMessage({ tone: "ok", text }));
@@ -360,60 +320,7 @@ export function ProductForm({
         ))}
       </fieldset>
 
-      <fieldset className="mt-5">
-        <legend className="caption-5 text-ink-soft">Photos (the first one is the main photo in the shop)</legend>
-        <p className="caption-5 mt-1 text-ink-soft">
-          Up to {MAX_PHOTO_SIDE} × {MAX_PHOTO_SIDE} px a photo is uploaded exactly as it is; a bigger one is scaled
-          down to fit.
-        </p>
-        <ul className="mt-2 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-5">
-          {photos.map((src, i) => (
-            <li key={src} className="group relative">
-              <div className="relative aspect-square overflow-hidden rounded-lg bg-mist">
-                <Image src={src} alt={`Photo ${i + 1}`} fill unoptimized className="object-cover" />
-                {i === 0 && (
-                  <span className="caption-5 absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-ink">
-                    <Star weight="fill" className="size-3 text-brand" /> Main
-                  </span>
-                )}
-              </div>
-              <div className="mt-1 flex justify-between">
-                <IconButton label="Move left" disabled={i === 0} onClick={() => move(i, i - 1)}>
-                  <ArrowLeft className="size-3.5" />
-                </IconButton>
-                <IconButton label="Make main photo" disabled={i === 0} onClick={() => move(i, 0)}>
-                  <Star className="size-3.5" />
-                </IconButton>
-                <IconButton label="Remove photo" onClick={() => setPhotos((p) => p.filter((_, j) => j !== i))}>
-                  <Trash className="size-3.5" />
-                </IconButton>
-                <IconButton label="Move right" disabled={i === photos.length - 1} onClick={() => move(i, i + 1)}>
-                  <ArrowRight className="size-3.5" />
-                </IconButton>
-              </div>
-            </li>
-          ))}
-          {photos.length < MAX_PHOTOS && (
-            <li>
-              <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-ink/30 p-2 text-center hover:bg-mist/60">
-                {uploading ? <ImageSquare className="size-5 animate-pulse text-ink" /> : <UploadSimple weight="bold" className="size-5 text-ink" />}
-                <span className="caption-5 text-ink">{uploading ? `Uploading ${uploading}…` : "Add photos"}</span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/avif"
-                  multiple
-                  disabled={!canSave}
-                  className="sr-only"
-                  onChange={(e) => {
-                    upload(e.target.files);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-            </li>
-          )}
-        </ul>
-      </fieldset>
+      <PhotoField photos={photos} setPhotos={setPhotos} canSave={canSave} onMessage={setMessage} onUploadingChange={setUploading} />
 
       <fieldset className="mt-5">
         <legend className="caption-5 text-ink-soft">Sizes in this collection (shown as size buttons on the product page)</legend>
@@ -487,10 +394,28 @@ export function ProductForm({
       </fieldset>
 
       {setOptions && (
-        <SetContents
+        <ProductPicker
           value={setItems}
           onChange={setSetItems}
-          options={setOptions.filter((o) => o.slug !== (product?.slug ?? slug))}
+          options={setOptions}
+          exclude={product?.slug ?? slug}
+          legend="Set contents (only for sets: each product listed here shows this set on its page)"
+        />
+      )}
+
+      {setOptions && (
+        <ProductGift
+          gift={gift}
+          giftSlug={giftSlug}
+          edited={giftEdited}
+          onChange={(slug) => {
+            setGiftSlug(slug);
+            setGiftEdited(true);
+          }}
+          options={setOptions.filter((o) => o.active && !o.isSet && o.slug !== (product?.slug ?? slug))}
+          allOptions={setOptions}
+          colorNames={colorNames}
+          isSet={setItems.length > 0}
         />
       )}
 
@@ -539,79 +464,65 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function IconButton({
-  label,
-  onClick,
-  disabled,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={label}
-      title={label}
-      className="rounded-full p-1.5 text-ink-soft hover:bg-mist hover:text-ink disabled:opacity-25"
-    >
-      {children}
-    </button>
-  );
-}
-
-/**
- * Only for sets (such as "FIKA 6 set"): the products the set contains. Each of their product pages then shows a
- * card for the set, with its price and the saving against buying the pieces separately.
- */
-function SetContents({
-  value,
+/** The product's gift: the current one from its offer, or the one picked here (saved with the product). */
+function ProductGift({
+  gift,
+  giftSlug,
+  edited,
   onChange,
   options,
+  allOptions,
+  colorNames,
+  isSet,
 }: {
-  value: string[];
-  onChange: (next: string[]) => void;
-  options: { slug: string; name: string }[];
+  gift: StudioGift | null;
+  giftSlug: string | null;
+  edited: boolean;
+  onChange: (slug: string | null) => void;
+  options: PickOption[];
+  allOptions: PickOption[];
+  colorNames: Record<ColorKey, string>;
+  isSet: boolean;
 }) {
-  const name = new Map(options.map((o) => [o.slug, o.name]));
-  const left = options.filter((o) => !value.includes(o.slug)).sort((a, b) => a.name.localeCompare(b.name));
+  const legend = isSet
+    ? "Gift with the set (optional: given free with every set bought)"
+    : "Gift (optional: given free with every one bought)";
+  if (gift && gift.products > 1) {
+    return (
+      <fieldset className="mt-5">
+        <legend className="caption-5 text-ink-soft">{legend}</legend>
+        <p className="caption-5 mt-2 max-w-xl rounded-lg bg-mist px-3 py-2 text-ink">
+          Gift: {gift.name}. It comes from the offer “{gift.offer}”, shared with {gift.products - 1} other{" "}
+          {gift.products === 2 ? "product" : "products"}, so change it in Supabase (neoflam_offers).
+        </p>
+      </fieldset>
+    );
+  }
+  const option = giftSlug ? allOptions.find((o) => o.slug === giftSlug) : undefined;
+  const current = edited
+    ? option
+      ? giftCard(option, colorNames)
+      : null
+    : gift
+      ? option
+        ? giftCard(option, colorNames)
+        : { name: gift.name, image: gift.image, detail: "Not a product in the shop" }
+      : null;
+  const note = edited
+    ? "Saved when you save the product."
+    : gift && !gift.active
+      ? "This gift's offer is switched off in Supabase; picking a gift here switches it on."
+      : undefined;
   return (
-    <fieldset className="mt-5">
-      <legend className="caption-5 text-ink-soft">
-        Set contents (only for sets: each product listed here shows this set on its page)
-      </legend>
-      {value.length > 0 && (
-        <ul className="mt-2 flex flex-col gap-2">
-          {value.map((slug, i) => (
-            <li key={slug} className="flex items-center gap-2 rounded-lg border border-line px-3 py-2">
-              <span className="body-6 min-w-0 flex-1 truncate text-ink">{name.get(slug) ?? slug}</span>
-              <span className="caption-5 hidden truncate text-ink-soft sm:inline">{slug}</span>
-              <IconButton label={`Remove ${name.get(slug) ?? slug} from the set`} onClick={() => onChange(value.filter((_, j) => j !== i))}>
-                <Trash className="size-4" />
-              </IconButton>
-            </li>
-          ))}
-        </ul>
-      )}
-      {value.length < 20 && left.length > 0 && (
-        <select
-          value=""
-          onChange={(e) => e.target.value && onChange([...value, e.target.value])}
-          aria-label="Add a product to the set"
-          className={`${inputClass} mt-2 max-w-md`}
-        >
-          <option value="">{value.length ? "Add another product…" : "Add a product to make this a set…"}</option>
-          {left.map((o) => (
-            <option key={o.slug} value={o.slug}>
-              {o.name} ({o.slug})
-            </option>
-          ))}
-        </select>
-      )}
-    </fieldset>
+    <GiftField
+      current={current}
+      value={giftSlug}
+      onPick={onChange}
+      onRemove={() => onChange(null)}
+      options={options}
+      colorNames={colorNames}
+      legend={legend}
+      note={note}
+    />
   );
 }
