@@ -74,8 +74,27 @@ const payMethodName = (m: PayMethod, method: StudioOrder["method"]) =>
 
 const LANGUAGE = { uz: "Uzbek", ru: "Russian", en: "English" } as const;
 
-const dateTime = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tashkent" });
-const shortDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tashkent" });
+/*
+ * Node and the browser ship different ICU data, so Intl's own joining text differs
+ * ("17 Dec at 16:13" on the server, "17 Dec, 16:13" in the browser) and breaks hydration.
+ * Take only the parts from Intl and join them ourselves, so both sides render the same string.
+ */
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const tashkentParts = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "numeric",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: "Asia/Tashkent",
+});
+function partsOf(d: Date) {
+  const p = Object.fromEntries(tashkentParts.formatToParts(d).map((x) => [x.type, x.value]));
+  return { day: Number(p.day), month: MONTHS[Number(p.month) - 1], year: p.year, time: `${p.hour}:${p.minute}` };
+}
+const dateTime = { format: (d: Date) => { const p = partsOf(d); return `${p.day} ${p.month} ${p.year}, ${p.time}`; } };
+const shortDate = { format: (d: Date) => { const p = partsOf(d); return `${p.day} ${p.month}, ${p.time}`; } };
 const monthKey = (iso: string) => iso.slice(0, 7);
 
 /** What the customer pays in all: products after codes, plus the delivery fee once it is set. */
