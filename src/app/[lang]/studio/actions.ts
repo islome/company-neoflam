@@ -38,7 +38,7 @@ function storage() {
 }
 
 async function checkSlug(slug: string) {
-  if (!/^[a-z0-9-]{1,80}$/.test(slug)) throw new Error("Invalid product.");
+  if (!/^[a-z0-9-]{1,120}$/.test(slug)) throw new Error("Invalid product.");
   const products = await getStudioProducts();
   if (!products.some((p) => p.slug === slug)) throw new Error("Unknown product.");
 }
@@ -238,9 +238,11 @@ export async function saveProduct(input: ProductInput): Promise<Result<{ slug: s
   try {
     await requireStudio();
     const slug = String(input.slug ?? "").trim();
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80) {
+    // New addresses are capped at 80 characters; some imported products already have longer ones (up to 120).
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
       throw new Error("The web address may only use lowercase letters, numbers and dashes.");
     }
+    if (slug.length > (input.isNew ? 80 : 120)) throw new Error("The web address is too long (up to 80 characters).");
     if (slug === "studio") throw new Error("That web address is reserved.");
     const name = String(input.name ?? "").trim();
     if (!name || name.length > 80) throw new Error("Give the product a name (up to 80 characters).");
