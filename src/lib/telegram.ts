@@ -87,6 +87,9 @@ function tashkentTime(iso: string) {
   return `${d.getUTCDate()}-${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${hh}:${mm}`;
 }
 
+/** Paid orders live in the Studio's Archive, the rest in Orders (the Studio redirects a stale link too). */
+const studioPage = (o: StudioOrder) => (o.payment.status === "paid" ? "archive" : "orders");
+
 /** Width of a row inside a code block: fits a phone screen without wrapping. */
 const ROW = 32;
 
@@ -225,7 +228,7 @@ export async function orderAlert(o: StudioOrder, kind: "new" | "paid" = "new") {
     .join("\n");
 
   // Telegram only links real web addresses, so the Studio link is left out on a local dev server.
-  const link = site.url.startsWith("https://") ? `🔗 <a href="${site.url}/uz/studio/orders?order=${o.number}">Buyurtmani Studio’da ochish</a>` : null;
+  const link = site.url.startsWith("https://") ? `🔗 <a href="${site.url}/uz/studio/${studioPage(o)}?order=${o.number}">Buyurtmani Studio’da ochish</a>` : null;
 
   const compose = (itemsPart: string) =>
     [head.join("\n"), customer, place, itemsPart, money, payment, link].filter(Boolean).join("\n\n");
@@ -267,7 +270,7 @@ export async function orderUpdate(o: StudioOrder, e: OrderChangeEvent) {
     `📞 ${callable(o.customer.phone)}`,
     block([row("Jami to‘lov", uzs(o.total + (o.delivery ?? 0))), row("To‘lov", PAYMENT_UZ[o.payment.status]), row("Vaqt", tashkentTime(new Date().toISOString()))]),
   ];
-  if (site.url.startsWith("https://")) lines.push(`🔗 <a href="${site.url}/uz/studio/orders?order=${o.number}">Studio’da ochish</a>`);
+  if (site.url.startsWith("https://")) lines.push(`🔗 <a href="${site.url}/uz/studio/${studioPage(o)}?order=${o.number}">Studio’da ochish</a>`);
   return lines.join("\n");
 }
 
