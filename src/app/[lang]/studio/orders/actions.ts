@@ -1,10 +1,11 @@
 "use server";
 
+import { after } from "next/server";
 import { requireStudio } from "@/lib/studio/studio-auth";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { ORDER_SELECT, customerOrderCounts, loadImages, toStudioOrder, type OrderRow } from "@/lib/studio/studio-orders";
 import { orderStatuses, paymentStatuses, uzs, type OrderEvent, type OrderStatus, type PaymentStatus, type StudioOrder } from "@/lib/studio/order-types";
-import { recentChats, sendToStaff, telegramState } from "@/lib/telegram";
+import { notifyOrderChange, recentChats, sendToStaff, telegramState } from "@/lib/telegram";
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -85,7 +86,10 @@ export async function updateOrder(number: number, change: OrderChange): Promise<
     }
 
     const [fresh, images, counts] = await Promise.all([loadRow(number), loadImages(), customerOrderCounts([row.customer_id])]);
-    return { ok: true, data: toStudioOrder(fresh, images, counts.get(row.customer_id) ?? 1) };
+    const order = toStudioOrder(fresh, images, counts.get(row.customer_id) ?? 1);
+    // Tell the staff group in Telegram, after the Studio has its answer (a slow Telegram never holds it up).
+    if (!unchanged) after(() => notifyOrderChange(order, event));
+    return { ok: true, data: order };
   } catch (e) {
     return fail(e);
   }

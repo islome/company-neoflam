@@ -96,14 +96,22 @@ const field = (label: string, value: string | null | undefined) => (value ? `${l
  * (the site's own Uzbek wording is reused wherever it exists). Only what the customer typed (address,
  * note) and product names stay as they are.
  */
-export async function orderAlert(o: StudioOrder) {
+export async function orderAlert(o: StudioOrder, kind: "new" | "paid" = "new") {
   const [t, stores] = await Promise.all([getDictionary("uz"), getStores().catch(() => [])]);
   const colors = t.catalog.colors as Record<string, string>;
   const out: (string | null)[] = [];
   const blank = () => out.push("");
 
-  out.push(`🛒 <b>Yangi buyurtma №${o.number}</b>`);
-  out.push(`🕒 ${tashkentTime(o.createdAt)} (Toshkent vaqti)`);
+  if (kind === "paid") {
+    out.push(`✅ <b>Buyurtma №${o.number} to‘landi</b>`);
+    out.push(`💰 To‘langan summa: <b>${uzs(o.total + (o.delivery ?? 0))}</b>`);
+    out.push(`🕒 To‘langan vaqt: ${tashkentTime(new Date().toISOString())} (Toshkent vaqti)`);
+    out.push(`📅 Buyurtma berilgan: ${tashkentTime(o.createdAt)}`);
+    out.push(`📍 Buyurtma holati: ${t.account.status[o.status]}`);
+  } else {
+    out.push(`🛒 <b>Yangi buyurtma №${o.number}</b>`);
+    out.push(`🕒 ${tashkentTime(o.createdAt)} (Toshkent vaqti)`);
+  }
   blank();
 
   out.push("👤 <b>Mijoz</b>");
@@ -199,6 +207,53 @@ export async function orderAlert(o: StudioOrder) {
     text = [...head, ...shown, more, ...rest, ...tail].join("\n");
   }
   return text;
+}
+
+const PAYMENT_UZ = { unpaid: "To‘lanmagan", paid: "To‘langan", refunded: "Qaytarilgan" } as const;
+
+/** What staff changed in the Studio, as `updateOrder` records it. */
+export type OrderChangeEvent = { kind: "status" | "payment" | "delivery" | "note"; from: string | null; to: string | null };
+
+/**
+ * A short update for the staff group after an order changes in the Studio (status, refund, delivery fee).
+ * A payment marked paid gets the full order instead (see `notifyOrderChange`).
+ */
+export async function orderUpdate(o: StudioOrder, e: OrderChangeEvent) {
+  const t = await getDictionary("uz");
+  const status = (v: string | null) => (v && v in t.account.status ? t.account.status[v as keyof typeof t.account.status] : "—");
+  const pay = (v: string | null) => (v && v in PAYMENT_UZ ? PAYMENT_UZ[v as keyof typeof PAYMENT_UZ] : "—");
+  const fee = (v: string | null) => (v === null ? "belgilanmagan" : v === "0" ? "bepul" : uzs(Number(v)));
+  const icon = { status: o.status === "cancelled" ? "❌" : o.status === "completed" ? "🏁" : "🔄", payment: "💳", delivery: "🚚", note: "📝" }[e.kind];
+  const change = {
+    status: `Holat: ${status(e.from)} → <b>${status(e.to)}</b>`,
+    payment: `To‘lov: ${pay(e.from)} → <b>${pay(e.to)}</b>`,
+    delivery: `Yetkazib berish narxi: ${fee(e.from)} → <b>${fee(e.to)}</b>`,
+    note: "",
+  }[e.kind];
+  const lines = [
+    `${icon} <b>Buyurtma №${o.number}</b> · ${esc(`${o.customer.firstName} ${o.customer.lastName}`.trim())}`,
+    change,
+    `Telefon: ${intlPhone(o.customer.phone)}`,
+    `Jami to‘lov: ${uzs(o.total + (o.delivery ?? 0))}${o.method === "ship" && o.delivery === null ? " + yetkazib berish" : ""} · ${PAYMENT_UZ[o.payment.status]}`,
+    `🕒 ${tashkentTime(new Date().toISOString())}`,
+  ];
+  if (site.url.startsWith("https://")) lines.push(`<a href="${site.url}/uz/studio/orders?order=${o.number}">Studio’da ochish →</a>`);
+  return lines.join("\n");
+}
+
+/**
+ * Tells the staff group about a change made in the Studio. Marked paid: the full order, as the owner asked.
+ * Status, refund and delivery fee changes: a short update. Staff notes stay in the Studio. Never throws.
+ */
+export async function notifyOrderChange(o: StudioOrder, e: OrderChangeEvent) {
+  if (telegramState() !== "on" || e.kind === "note") return;
+  try {
+    const text = e.kind === "payment" && e.to === "paid" ? await orderAlert(o, "paid") : await orderUpdate(o, e);
+    const result = await sendToStaff(text);
+    if (result.error) console.error(`[telegram] order ${o.number} update: sent to ${result.sent} of ${result.of} chats:`, result.error);
+  } catch (err) {
+    console.error(`[telegram] order ${o.number} update failed:`, err instanceof Error ? err.message : JSON.stringify(err));
+  }
 }
 
 /** Sends the alert for a just-placed order. Never throws: the order is saved whatever happens here. */
