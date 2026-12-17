@@ -92,7 +92,10 @@ export function ProductForm({
   const [features, setFeatures] = useState<FeatureKey[]>(product?.features ?? []);
   const [price, setPrice] = useState(product?.price != null ? String(product.price) : "");
   const [tagline, setTagline] = useState(product?.tagline ?? { uz: "", ru: "", en: "" });
-  const [photos, setPhotos] = useState<string[]>(product ? [product.image, ...(product.gallery ?? [])] : []);
+  // Drop empty photo addresses (some imported products have none), so the first real photo becomes the main one.
+  const [photos, setPhotos] = useState<string[]>(
+    product ? [product.image, ...(product.gallery ?? [])].filter(Boolean) : [],
+  );
   const [sizes, setSizes] = useState<SizeRow[]>((product?.variants ?? []).map(toRow));
   const [active, setActive] = useState(product?.active ?? true);
   const [setItems, setSetItems] = useState<string[]>(product?.setItems ?? []);

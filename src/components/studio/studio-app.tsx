@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { DownloadSimple, EyeSlash, MagnifyingGlass, Plus, SignOut, Trash, UploadSimple } from "@phosphor-icons/react";
+import { DownloadSimple, EyeSlash, ImageBroken, MagnifyingGlass, Plus, SignOut, Trash, UploadSimple } from "@phosphor-icons/react";
 import { colorKeys, colorSwatch, type CategoryKey, type ColorKey, type FeatureKey } from "@/data/catalog";
 import type { ModelRecipe, Palette, Shape, StoredModel, ViewerModel } from "@/data/models";
 import type { VariantType } from "@/data/variants";
@@ -121,7 +121,12 @@ export function StudioApp({
                     }`}
                   >
                     <span className="relative size-11 shrink-0 overflow-hidden rounded-md bg-mist">
-                      <Image src={p.image} alt="" fill unoptimized className="object-cover" />
+                      {/* Some hidden products were imported without a photo (empty image_url): next/image needs a src. */}
+                      {p.image ? (
+                        <Image src={p.image} alt="" fill unoptimized className="object-cover" />
+                      ) : (
+                        <ImageBroken aria-label="No photo" className="absolute inset-0 m-auto size-5 text-ink-soft" />
+                      )}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="caption-1 block truncate text-ink">{p.name}</span>
