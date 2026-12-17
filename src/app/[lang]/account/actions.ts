@@ -118,7 +118,8 @@ export async function getMyOrders(deviceId: string): Promise<MyAccount> {
         r.method === "pickup"
           ? r.pickup_address
           : [r.city, [r.street, r.house].filter(Boolean).join(" ")].filter(Boolean).join(", ") || null,
-      total: r.total_uzs,
+      // Once staff set the delivery fee (Studio → Orders), the customer's total includes it.
+      total: r.total_uzs + (r.delivery_uzs ?? 0),
       delivery: r.delivery_uzs,
       paid: r.payment_status === "paid",
       items: [...r.neoflam_order_items]
