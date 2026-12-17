@@ -182,7 +182,6 @@ export function OrdersApp({ view, orders: loaded, now, canSave, telegram, colorN
     const unpaid = live.filter((o) => o.payment.status === "unpaid");
     const paidMonth = live.filter((o) => o.payment.status === "paid" && monthKey(o.createdAt) === month);
     const monthOrders = live.filter((o) => monthKey(o.createdAt) === month);
-    const paidAll = live.filter((o) => o.payment.status === "paid");
     return {
       waiting: counts.new,
       inProgress: counts.confirmed + counts.ready_for_pickup + counts.shipped,
@@ -190,10 +189,6 @@ export function OrdersApp({ view, orders: loaded, now, canSave, telegram, colorN
       unpaidCount: unpaid.length,
       paidSum: paidMonth.reduce((n, o) => n + toPay(o), 0),
       monthCount: monthOrders.length,
-      paidMonthCount: paidMonth.length,
-      paidAllSum: paidAll.reduce((n, o) => n + toPay(o), 0),
-      paidAllCount: paidAll.length,
-      paidAverage: paidAll.length ? paidAll.reduce((n, o) => n + toPay(o), 0) / paidAll.length : 0,
       average: monthOrders.length ? monthOrders.reduce((n, o) => n + o.total, 0) / monthOrders.length : 0,
     };
   }, [orders, counts, now]);
@@ -203,7 +198,7 @@ export function OrdersApp({ view, orders: loaded, now, canSave, telegram, colorN
     const digits = q.replace(/[\s+()-]/g, "");
     const out = here.filter((o) => {
       if (status === "open" ? !isOpen(o) : status !== "all" && o.status !== status) return false;
-      if (view === "orders" && payment !== "all" && o.payment.status !== payment) return false;
+      if (payment !== "all" && o.payment.status !== payment) return false;
       if (method !== "all" && o.method !== method) return false;
       if (!q) return true;
       const phone = `998${o.customer.phone}`;
@@ -220,9 +215,26 @@ export function OrdersApp({ view, orders: loaded, now, canSave, telegram, colorN
     if (sort === "oldest") out.reverse();
     if (sort === "total") out.sort((a, b) => toPay(b) - toPay(a));
     return out;
-  }, [here, view, query, status, payment, method, sort]);
+  }, [here, query, status, payment, method, sort]);
 
   const order = orders.find((o) => o.number === selected) ?? null;
+
+  if (view === "archive") {
+    return (
+      <ArchiveList
+        lang={lang}
+        orders={here}
+        newOrders={newOrders}
+        // Closed unless a link asked for one order (e.g. from Telegram).
+        opened={Number.isSafeInteger(asked) && asked > 0 ? asked : null}
+        canSave={canSave}
+        colorNames={colorNames}
+        variantTypeNames={variantTypeNames}
+        units={units}
+        onSaved={(o) => setEdited((all) => ({ ...all, [o.number]: o }))}
+      />
+    );
+  }
 
   return (
     <div>
@@ -237,11 +249,9 @@ export function OrdersApp({ view, orders: loaded, now, canSave, telegram, colorN
 
       <header className="mt-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="heading-4 text-ink">{view === "archive" ? "Archive" : "Orders"}</h1>
+          <h1 className="heading-4 text-ink">Orders</h1>
           <p className="body-6 mt-1 text-ink-soft">
-            {view === "archive"
-              ? "Paid orders move here by themselves. You can still open and change any of them; marking one unpaid moves it back to Orders."
-              : "Orders waiting for payment. Once an order is marked paid it moves to the Archive. Times are Tashkent time; new orders show up by themselves every minute."}
+            Orders waiting for payment. Once an order is marked paid it moves to the Archive. Times are Tashkent time; new orders show up by themselves every minute.
           </p>
         </div>
         <button
@@ -260,14 +270,6 @@ export function OrdersApp({ view, orders: loaded, now, canSave, telegram, colorN
         </p>
       )}
 
-      {view === "archive" ? (
-        <section aria-label="Summary" className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Stat label="Paid this month" value={uzs(stats.paidSum)} hint={`${stats.paidMonthCount} ${stats.paidMonthCount === 1 ? "order" : "orders"}`} />
-          <Stat label="Paid in total" value={uzs(stats.paidAllSum)} hint="All paid orders in the archive" />
-          <Stat label="Orders in archive" value={String(stats.paidAllCount)} hint="Paid, not cancelled" />
-          <Stat label="Average paid order" value={uzs(stats.paidAverage)} hint="Including delivery fees" />
-        </section>
-      ) : (
       <section aria-label="Summary" className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
           label="Waiting for you"
@@ -292,9 +294,8 @@ export function OrdersApp({ view, orders: loaded, now, canSave, telegram, colorN
           hint={`${stats.monthCount} ${stats.monthCount === 1 ? "order" : "orders"} · average ${uzs(stats.average)}`}
         />
       </section>
-      )}
 
-      {view === "orders" && <TelegramBar state={telegram} />}
+      <TelegramBar state={telegram} />
 
       <div className="mt-6 flex flex-col gap-3">
         <div role="tablist" aria-label="Status" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
@@ -326,10 +327,8 @@ export function OrdersApp({ view, orders: loaded, now, canSave, telegram, colorN
               className="body-6 w-full rounded-lg border border-line bg-white py-2 pr-3 pl-9 text-ink"
             />
           </label>
-          {view === "orders" && (
-            <Select label="Payment" value={payment} onChange={(v) => setPayment(v as PaymentStatus | "all")}
-              options={[["all", "Any payment"], ["unpaid", "Unpaid"], ["refunded", "Refunded"]]} />
-          )}
+          <Select label="Payment" value={payment} onChange={(v) => setPayment(v as PaymentStatus | "all")}
+            options={[["all", "Any payment"], ["unpaid", "Unpaid"], ["refunded", "Refunded"]]} />
           <Select label="Delivery" value={method} onChange={(v) => setMethod(v as "all" | "ship" | "pickup")}
             options={[["all", "Delivery and pickup"], ["ship", "Delivery"], ["pickup", "Pickup"]]} />
           <Select label="Sort" value={sort} onChange={(v) => setSort(v as Sort)}
@@ -343,7 +342,7 @@ export function OrdersApp({ view, orders: loaded, now, canSave, telegram, colorN
             <li className="rounded-xl border border-dashed border-line p-8 text-center">
               <Package className="mx-auto size-8 text-steel" />
               <p className="body-6 mt-2 text-ink-soft">
-                {here.length ? "No orders match these filters." : view === "archive" ? "No paid orders yet." : "No orders waiting. Paid ones are in the Archive."}
+                {here.length ? "No orders match these filters." : "No orders waiting. Paid ones are in the Archive."}
               </p>
             </li>
           )}
@@ -386,6 +385,194 @@ export function OrdersApp({ view, orders: loaded, now, canSave, telegram, colorN
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+type ArchiveProps = {
+  lang: string;
+  /** Paid orders, newest first. */
+  orders: StudioOrder[];
+  newOrders: number;
+  /** Order to open straight away (from a link). */
+  opened: number | null;
+  canSave: boolean;
+  colorNames: Record<ColorKey, string>;
+  variantTypeNames: Record<VariantType, string>;
+  units: { cm: string; litre: string };
+  onSaved: (o: StudioOrder) => void;
+};
+
+/**
+ * The Archive: paid orders as a plain list, each with its actions on the row (status, mark unpaid, edit).
+ * "Edit" opens the full order under its row, with everything the Orders page can change.
+ */
+function ArchiveList({ lang, orders, newOrders, opened, canSave, colorNames, variantTypeNames, units, onSaved }: ArchiveProps) {
+  const [open, setOpen] = useState<number | null>(opened);
+  const [query, setQuery] = useState("");
+  const [busy, setBusy] = useState<number | null>(null);
+  const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string; number?: number } | null>(null);
+
+  const list = useMemo(() => {
+    const q = query.trim().toLowerCase().replace(/^№|^#/, "");
+    const digits = q.replace(/[\s+()-]/g, "");
+    if (!q) return orders;
+    return orders.filter(
+      (o) =>
+        String(o.number).includes(q) ||
+        (digits.length >= 3 && /^\d+$/.test(digits) && `998${o.customer.phone}`.includes(digits)) ||
+        `${o.customer.firstName} ${o.customer.lastName}`.toLowerCase().includes(q),
+    );
+  }, [orders, query]);
+
+  const change = async (o: StudioOrder, c: OrderChange, done: string) => {
+    if (!canSave) return;
+    setBusy(o.number);
+    setMessage(null);
+    const r = await updateOrder(o.number, c);
+    setBusy(null);
+    if (!r.ok) return setMessage({ tone: "error", text: r.error });
+    onSaved(r.data);
+    setMessage({ tone: "ok", text: done, number: r.data.payment.status === "paid" ? undefined : o.number });
+  };
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <StudioNav lang={lang} active="archive" newOrders={newOrders} />
+        <form action={logout}>
+          <button type="submit" className="caption-1 inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-ink hover:bg-mist">
+            <SignOut weight="bold" className="size-4" /> Sign out
+          </button>
+        </form>
+      </div>
+
+      <header className="mt-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="heading-4 text-ink">Archive</h1>
+          <p className="body-6 mt-1 text-ink-soft">
+            {orders.length} paid {orders.length === 1 ? "order" : "orders"}. Marking one unpaid moves it back to Orders.
+          </p>
+        </div>
+        <label className="relative w-full sm:w-72">
+          <span className="sr-only">Find an order</span>
+          <MagnifyingGlass className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-soft" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Number, name or phone"
+            className="body-6 w-full rounded-lg border border-line bg-white py-2 pr-3 pl-9 text-ink"
+          />
+        </label>
+      </header>
+
+      {message && (
+        <p
+          role={message.tone === "error" ? "alert" : "status"}
+          className={`caption-1 mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg px-4 py-2.5 ${
+            message.tone === "error" ? "bg-[#fdecec] text-brand" : "bg-[#e6f2ea] text-[#1f6b3a]"
+          }`}
+        >
+          {message.text}
+          {message.number && (
+            <Link href={`/${lang}/studio/orders?order=${message.number}`} className="underline underline-offset-2">
+              Open it in Orders →
+            </Link>
+          )}
+        </p>
+      )}
+
+      <ul aria-label="Paid orders" className="mt-6 flex flex-col divide-y divide-line rounded-2xl border border-line bg-white">
+        {list.length === 0 && (
+          <li className="body-6 p-8 text-center text-ink-soft">{orders.length ? "No paid orders match." : "No paid orders yet."}</li>
+        )}
+        {list.map((o) => {
+          const pieces = o.items.filter((i) => !i.gift).reduce((n, i) => n + i.qty, 0);
+          const isOpenRow = open === o.number;
+          return (
+            <li key={o.number}>
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 md:grid-cols-[7rem_minmax(0,1fr)_9rem_8rem_auto]">
+                <div>
+                  <p className="title-3 text-ink tabular-nums">№{o.number}</p>
+                  <p className="caption-3 text-steel">{shortDate.format(new Date(o.createdAt))}</p>
+                </div>
+                <div className="min-w-0 max-md:order-3 max-md:col-span-2">
+                  <p className="body-6 truncate text-ink">
+                    {o.customer.firstName} {o.customer.lastName}
+                  </p>
+                  <p className="caption-3 text-steel">
+                    {intlPhone(o.customer.phone)} · {pieces} {pieces === 1 ? "item" : "items"} · {o.method === "ship" ? "Delivery" : "Pickup"}
+                  </p>
+                </div>
+                <div className="text-right md:text-left">
+                  <p className="body-6 font-medium text-ink tabular-nums">{uzs(toPay(o))}</p>
+                  <p className="caption-3 text-steel">{payMethodName(o.payment.method, o.method)}</p>
+                </div>
+                <label className="max-md:order-4 max-md:col-span-2">
+                  <span className="sr-only">Status of order {o.number}</span>
+                  <select
+                    value={o.status}
+                    disabled={!canSave || busy !== null}
+                    onChange={(e) => change(o, { status: e.target.value as OrderStatus }, `Order №${o.number}: ${STATUS[e.target.value as OrderStatus].label.toLowerCase()}.`)}
+                    className={`caption-1 w-full rounded-full border-0 px-3 py-1.5 ${STATUS[o.status].className}`}
+                  >
+                    {orderStatuses
+                      .filter((s) => (o.method === "pickup" ? s !== "shipped" : s !== "ready_for_pickup"))
+                      .map((s) => (
+                        <option key={s} value={s}>
+                          {STATUS[s].label}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <div className="flex items-center justify-end gap-1.5 max-md:order-5 max-md:col-span-2 max-md:[&>button]:flex-1">
+                  <button
+                    type="button"
+                    disabled={!canSave || busy !== null}
+                    onClick={() => change(o, { payment: "unpaid" }, `Order №${o.number} is unpaid again and back in Orders.`)}
+                    className="caption-1 rounded-full border border-line px-3 py-1.5 text-ink hover:bg-mist disabled:opacity-50"
+                  >
+                    {busy === o.number ? "Saving…" : "Mark unpaid"}
+                  </button>
+                  <button
+                    type="button"
+                    aria-expanded={isOpenRow}
+                    onClick={() => {
+                      setOpen(isOpenRow ? null : o.number);
+                      window.history.replaceState(null, "", isOpenRow ? "?" : `?order=${o.number}`);
+                    }}
+                    className={`caption-1 inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 ${
+                      isOpenRow ? "bg-ink text-white" : "border border-line text-ink hover:bg-mist"
+                    }`}
+                  >
+                    <NotePencil className="size-4" /> {isOpenRow ? "Close" : "Edit"}
+                  </button>
+                </div>
+              </div>
+              {isOpenRow && (
+                <div className="border-t border-line bg-mist/40 p-4">
+                  <OrderDetail
+                    order={o}
+                    canSave={canSave}
+                    colorNames={colorNames}
+                    variantTypeNames={variantTypeNames}
+                    units={units}
+                    onSaved={(next) => {
+                      onSaved(next);
+                      // Marked unpaid or refunded from here: the row leaves the archive, so say where it went.
+                      if (next.payment.status !== "paid") {
+                        setMessage({ tone: "ok", text: `Order №${next.number} is no longer paid and is back in Orders.`, number: next.number });
+                      }
+                    }}
+                    onFindCustomer={(phone) => setQuery(phone)}
+                  />
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
