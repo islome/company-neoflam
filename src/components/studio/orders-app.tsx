@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   ArrowClockwise,
   ArrowCounterClockwise,
@@ -36,7 +36,7 @@ import type { PayMethod } from "@/lib/checkout-draft";
 import { intlPhone, orderStatuses, uzs, type OrderEvent, type OrderStatus, type PaymentStatus, type StudioOrder } from "@/lib/studio/order-types";
 import type { TelegramState } from "@/lib/telegram";
 import { logout } from "@/app/[lang]/studio/actions";
-import { findTelegramChats, sendTelegramTest, updateOrder, type OrderChange } from "@/app/[lang]/studio/orders/actions";
+import { findTelegramChats, ordersVersion, reloadOrders, sendTelegramTest, updateOrder, type OrderChange } from "@/app/[lang]/studio/orders/actions";
 import { StudioNav } from "./studio-nav";
 
 /** "orders": orders still waiting for payment. "archive": paid orders (still fully editable). */
@@ -49,6 +49,8 @@ type Props = {
   view: OrdersView;
   orders: StudioOrder[];
   /** The server's clock, for "this month" (so server and browser agree). */
+  /** Fingerprint of the orders as loaded, to tell when something changed on the server. */
+  version: string;
   now: string;
   canSave: boolean;
   telegram: TelegramState;
@@ -129,11 +131,26 @@ function nextStep(o: StudioOrder): { to: OrderStatus; label: string } | null {
 type StatusFilter = OrderStatus | "all" | "open";
 type Sort = "newest" | "oldest" | "total";
 
-export function OrdersApp({ view, orders: loaded, now, canSave, telegram, colorNames, variantTypeNames, units }: Props) {
+/** How often the page asks whether any order changed (a tiny request; the list loads only on a change). */
+const CHECK_EVERY_MS = 15_000;
+
+export function OrdersApp({ view, orders: first, version: firstVersion, now: firstNow, canSave, telegram, colorNames, variantTypeNames, units }: Props) {
   const { lang } = useParams<{ lang: string }>();
   const router = useRouter();
   const search = useSearchParams();
   const [refreshing, startRefresh] = useTransition();
+
+  // The orders live here, so new ones are swapped in without reloading the page.
+  const [loaded, setLoaded] = useState(first);
+  const [now, setNow] = useState(firstNow);
+  const version = useRef(firstVersion);
+  const reload = useCallback(async () => {
+    const r = await reloadOrders();
+    if (!r.ok) return;
+    setLoaded(r.data.orders);
+    setNow(r.data.now);
+    version.current = r.data.version;
+  }, []);
 
   // Orders changed here since the page loaded; a refresh brings newer copies from the server.
   const [edited, setEdited] = useState<Record<number, StudioOrder>>({});
@@ -158,13 +175,27 @@ export function OrdersApp({ view, orders: loaded, now, canSave, telegram, colorN
     if (target && viewOf(target) !== view) router.replace(`/${lang}/studio/${viewOf(target)}?order=${asked}`);
   }, [asked, loaded, view, lang, router]);
 
-  // New orders arrive without anyone touching the page: check the server every minute while it is visible.
+  // New orders arrive without anyone touching the page: while it's visible, ask every few seconds whether
+  // anything changed, and reload just the orders when it did. Coming back to the tab checks at once.
   useEffect(() => {
-    const id = window.setInterval(() => {
-      if (document.visibilityState === "visible") startRefresh(() => router.refresh());
-    }, 60_000);
-    return () => window.clearInterval(id);
-  }, [router]);
+    let busy = false;
+    const check = async () => {
+      if (busy || document.visibilityState !== "visible") return;
+      busy = true;
+      try {
+        const r = await ordersVersion();
+        if (r.ok && r.data !== version.current) await reload();
+      } finally {
+        busy = false;
+      }
+    };
+    const id = window.setInterval(check, CHECK_EVERY_MS);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [reload]);
 
   const open = (n: number) => {
     setSelected(n);
@@ -260,12 +291,12 @@ export function OrdersApp({ view, orders: loaded, now, canSave, telegram, colorN
         <div>
           <h1 className="heading-4 text-ink">Orders</h1>
           <p className="body-6 mt-1 text-ink-soft">
-            Orders waiting for payment. Once an order is marked paid it moves to the Archive. Times are Tashkent time; new orders show up by themselves every minute.
+            Orders waiting for payment. Once an order is marked paid it moves to the Archive. Times are Tashkent time; new orders show up by themselves within seconds.
           </p>
         </div>
         <button
           type="button"
-          onClick={() => startRefresh(() => router.refresh())}
+          onClick={() => startRefresh(reload)}
           disabled={refreshing}
           className="caption-1 inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-ink hover:bg-mist disabled:opacity-60"
         >

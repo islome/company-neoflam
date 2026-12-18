@@ -3,7 +3,8 @@
 import { after } from "next/server";
 import { requireStudio } from "@/lib/studio/studio-auth";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
-import { ORDER_SELECT, customerOrderCounts, loadImages, toStudioOrder, type OrderRow } from "@/lib/studio/studio-orders";
+import { ORDER_SELECT, customerOrderCounts, getStudioOrders, loadImages, ordersFingerprint, toStudioOrder, type OrderRow } from "@/lib/studio/studio-orders";
+import { expireAwaitingOrders } from "@/lib/payment-orders";
 import { orderStatuses, paymentStatuses, uzs, type OrderEvent, type OrderStatus, type PaymentStatus, type StudioOrder } from "@/lib/studio/order-types";
 import { notifyOrderChange, recentChats, sendToStaff, telegramState } from "@/lib/telegram";
 
@@ -117,6 +118,29 @@ export async function findTelegramChats(): Promise<Result<{ id: string; title: s
     await requireStudio();
     if (telegramState() === "no-token") throw new Error("Add TELEGRAM_BOT_TOKEN first.");
     return { ok: true, data: await recentChats() };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Whether any order changed: the Orders page asks every few seconds and reloads its list only when this differs. */
+export async function ordersVersion(): Promise<Result<string>> {
+  try {
+    await requireStudio();
+    await expireAwaitingOrders();
+    return { ok: true, data: await ordersFingerprint() };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Every order again, as the Orders and Archive pages show them, with the server's current time. */
+export async function reloadOrders(): Promise<Result<{ orders: StudioOrder[]; version: string; now: string }>> {
+  try {
+    await requireStudio();
+    // getStudioOrders cancels expired unpaid orders first, so the fingerprint is taken after it.
+    const orders = await getStudioOrders();
+    return { ok: true, data: { orders, version: await ordersFingerprint(), now: new Date().toISOString() } };
   } catch (e) {
     return fail(e);
   }

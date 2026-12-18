@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { hasLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
-import { getStudioOrders } from "@/lib/studio/studio-orders";
+import { getStudioOrders, ordersFingerprint } from "@/lib/studio/studio-orders";
 import { telegramState } from "@/lib/telegram";
 import { StudioGate } from "./studio-gate";
 import { OrdersApp, type OrdersView } from "./orders-app";
@@ -32,10 +32,13 @@ async function Gate({ params, view }: { params: Promise<{ lang: string }>; view:
 async function Screen({ lang, view }: { lang: Locale; view: OrdersView }) {
   // Both pages load every order: the summary cards and the Orders badge count across both.
   const [orders, dict] = await Promise.all([getStudioOrders(), getDictionary(lang)]);
+  // Taken after the orders (loading them may cancel expired ones), so the page starts in step.
+  const version = await ordersFingerprint().catch(() => "");
   return (
     <OrdersApp
       view={view}
       orders={orders}
+      version={version}
       now={new Date().toISOString()}
       canSave={getSupabaseAdmin() !== null}
       telegram={telegramState()}

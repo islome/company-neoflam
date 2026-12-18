@@ -175,3 +175,18 @@ export async function countNewOrders(): Promise<number> {
   const { count } = await supabase.from("neoflam_orders").select("id", { count: "exact", head: true }).eq("status", "new");
   return count ?? 0;
 }
+
+/**
+ * A short fingerprint of all orders: how many there are and when the last one changed (any change
+ * touches updated_at). The Studio compares it to decide whether to load the orders again.
+ */
+export async function ordersFingerprint(): Promise<string> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return "";
+  const [{ count, error }, { data: latest, error: latestError }] = await Promise.all([
+    supabase.from("neoflam_orders").select("id", { count: "exact", head: true }),
+    supabase.from("neoflam_orders").select("updated_at").order("updated_at", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  if (error || latestError) throw new Error("Could not check for new orders.");
+  return `${count ?? 0}:${latest?.updated_at ?? ""}`;
+}
