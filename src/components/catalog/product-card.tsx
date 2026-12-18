@@ -38,11 +38,15 @@ export function ProductCard({
   t,
   lang,
   preload,
+  eager,
 }: {
   product: Product;
   t: T;
   lang: Locale;
+  /** Server-rendered grids: the photo is fetched from the page head (first row of a catalog). */
   preload?: boolean;
+  /** Grids drawn in the browser (favourites): the photo loads right away instead of lazily (first row). */
+  eager?: boolean;
 }) {
   const colorLabel =
     product.colors.length === 1 ? t.colorOne : t.colorMany.replace("{n}", String(product.colors.length));
@@ -66,6 +70,7 @@ export function ProductCard({
               alt={product.name}
               fill
               preload={preload}
+              loading={eager && !preload ? "eager" : undefined}
               sizes="(min-width: 1024px) 30vw, 50vw"
               className="object-cover mix-blend-multiply"
             />
@@ -83,6 +88,9 @@ export function ProductCard({
             </span>
           )}
           <OfferBadge product={product} t={t} lang={lang} />
+          {product.inStock === false && (
+            <span className="caption-3 absolute right-3 bottom-3 rounded-full bg-ink/80 px-2.5 py-1 text-white">{t.soldOut}</span>
+          )}
         </div>
         {/* Only where a mouse can hover; on phones the card keeps its main photo. */}
         {photos.length > 1 && (
@@ -99,7 +107,9 @@ export function ProductCard({
                   i === shown ? "after:bg-ink" : "after:bg-transparent"
                 }`}
               >
-                <ProductImage src={src} alt="" fill sizes="48px" className="object-cover mix-blend-multiply" />
+                {/* Quality 75: tiny thumbnails don't need more, and their own file keeps them apart from the main photo
+                    (Next's above-the-fold check tells images apart by file, so a lazy thumbnail would mask an eager photo). */}
+                <ProductImage src={src} alt="" fill sizes="48px" quality={75} className="object-cover mix-blend-multiply" />
               </li>
             ))}
           </ul>

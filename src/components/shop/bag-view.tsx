@@ -39,6 +39,8 @@ export function BagView({ products, lang, t, catalog, detail, stores, storesT }:
   // Up to 10 suggestions: same categories as the bag first, then the rest; never items already in the bag.
   const inBag = new Set(lines.map((l) => l.product.slug));
   const bagCategories = new Set(lines.map((l) => l.product.category));
+  // A sold-out item blocks the checkout until it's removed (the server refuses it too).
+  const soldOut = lines.some(({ product }) => product.inStock === false);
   const others = products.filter((p) => !inBag.has(p.slug));
   const suggestions = [
     ...others.filter((p) => bagCategories.has(p.category)),
@@ -76,7 +78,7 @@ export function BagView({ products, lang, t, catalog, detail, stores, storesT }:
               </div>
             ) : (
               <ul className="mt-2">
-                {lines.map(({ item, product }) => {
+                {lines.map(({ item, product }, i) => {
                   const variant = item.variant === null ? null : (product.variants?.[item.variant] ?? null);
                   const href = `/${lang}/products/${product.slug}`;
                   const fav = favorites.includes(product.slug);
@@ -86,7 +88,7 @@ export function BagView({ products, lang, t, catalog, detail, stores, storesT }:
                         href={href}
                         className="relative size-28 shrink-0 overflow-hidden rounded-md bg-mist sm:size-36"
                       >
-                        <ProductImage src={product.image} alt={product.name} fill sizes="144px" className="object-cover" />
+                        <ProductImage src={product.image} alt={product.name} fill sizes="144px" loading={i < 3 ? "eager" : undefined} className="object-cover" />
                       </Link>
                       <div className="flex min-w-0 flex-1 flex-col">
                         <div className="flex justify-between gap-4">
@@ -106,6 +108,11 @@ export function BagView({ products, lang, t, catalog, detail, stores, storesT }:
                               </p>
                             )}
                             <GiftLine offer={product.offer} qty={item.qty} t={catalog} lang={lang} />
+                            {product.inStock === false && (
+                              <p role="status" className="caption-1 mt-1 text-brand">
+                                {catalog.soldOutBag}
+                              </p>
+                            )}
                           </div>
                           <p className="title-3 shrink-0 text-right text-ink">
                             <OfferPrice product={product} t={catalog} qty={item.qty} />
@@ -175,7 +182,7 @@ export function BagView({ products, lang, t, catalog, detail, stores, storesT }:
               </div>
               <div className="flex justify-between gap-4">
                 <dt>{t.delivery}</dt>
-                <dd>{lines.length === 0 ? "—" : t.deliverySoon}</dd>
+                <dd>{lines.length === 0 ? "—" : t.deliveryLater}</dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt>{t.pickupAt}</dt>
@@ -188,7 +195,7 @@ export function BagView({ products, lang, t, catalog, detail, stores, storesT }:
                 <dd>{lines.length === 0 ? "—" : allPriced ? formatPrice(subtotal, catalog) : catalog.priceSoon}</dd>
               </div>
             </dl>
-            {lines.length > 0 ? (
+            {lines.length > 0 && !soldOut ? (
               <Link
                 href={`/${lang}/checkout`}
                 className="button-md mt-6 flex w-full justify-center rounded-full bg-ink px-6 py-4 text-white transition-[background-color,transform] duration-300 hover:bg-ink/85 active:scale-[0.98]"

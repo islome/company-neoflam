@@ -215,7 +215,23 @@ export type ProductInput = {
   /** Maker ("Neoflam"). Left out, the product keeps the one it has. */
   brand?: string;
   active: boolean;
+  /** false = sold out. Left out, the product keeps what it has (new products start in stock). */
+  inStock?: boolean;
+  /** Fiscal receipt details. Left out, the product keeps what it has. Empty strings / null clear them. */
+  fiscal?: { mxik: string | null; packageCode: string | null; vatPercent: number | null };
 };
+
+/** Checks the fiscal fields: MXIK is 17 digits, the package code digits only, VAT 0–100%. */
+function cleanFiscal(f: NonNullable<ProductInput["fiscal"]>) {
+  const digits = (v: unknown) => String(v ?? "").replace(/\s+/g, "");
+  const mxik = digits(f.mxik) || null;
+  const packageCode = digits(f.packageCode) || null;
+  const vat = f.vatPercent === null || f.vatPercent === undefined || String(f.vatPercent).trim() === "" ? null : Number(f.vatPercent);
+  if (mxik !== null && !/^\d{17}$/.test(mxik)) throw new Error("The MXIK code must be exactly 17 digits (from tasnif.soliq.uz).");
+  if (packageCode !== null && !/^\d{1,20}$/.test(packageCode)) throw new Error("The package code may only use digits.");
+  if (vat !== null && !(Number.isInteger(vat) && vat >= 0 && vat <= 100)) throw new Error("VAT must be a whole number from 0 to 100.");
+  return { mxik_code: mxik, package_code: packageCode, vat_percent: vat };
+}
 
 function cleanVariants(list: unknown): Variant[] {
   if (!Array.isArray(list)) return [];
@@ -279,6 +295,7 @@ export async function saveProduct(input: ProductInput): Promise<Result<{ slug: s
       input.collection === undefined ? undefined : String(input.collection ?? "").replace(/\s+/g, " ").trim().slice(0, 40) || null;
 
     const brand = input.brand === undefined ? undefined : String(input.brand).replace(/\s+/g, " ").trim().slice(0, 40) || "Neoflam";
+    const fiscal = input.fiscal === undefined ? undefined : cleanFiscal(input.fiscal);
 
     const db = storage();
     if (setItems.length) {
@@ -299,6 +316,8 @@ export async function saveProduct(input: ProductInput): Promise<Result<{ slug: s
       set_items: setItems,
       ...(collection === undefined ? {} : { collection }),
       ...(brand === undefined ? {} : { brand }),
+      ...(input.inStock === undefined ? {} : { in_stock: !!input.inStock }),
+      ...(fiscal ?? {}),
       tagline_uz: tagline.uz,
       tagline_ru: tagline.ru,
       tagline_en: tagline.en,

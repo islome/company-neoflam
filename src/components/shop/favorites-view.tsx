@@ -8,6 +8,7 @@ import type { Dictionary } from "@/i18n/dictionaries/uz";
 import type { Product } from "@/data/catalog";
 import { shop, useShop } from "@/lib/shop-store";
 import { ProductCard } from "@/components/catalog/product-card";
+import { EmptyBox } from "@/components/ui/empty-box";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -43,10 +44,8 @@ export function FavoritesView({ products, lang, t, catalog }: Props) {
       </h1>
 
       {items.length === 0 ? (
-        <div className="mt-8 flex flex-col items-center gap-4 rounded-2xl bg-mist px-6 py-24 text-center">
-          <span className="flex size-12 items-center justify-center rounded-full bg-white text-ink-soft">
-            <Heart className="size-6" />
-          </span>
+        <div className="mt-8 flex flex-col items-center gap-3 px-6 py-10 text-center">
+          <EmptyBox className="size-35 sm:size-40" />
           <h2 className="heading-6 text-ink">{t.emptyFavorites}</h2>
           <p className="body-3 max-w-sm text-ink-soft">{t.emptyFavoritesBody}</p>
           <Link
@@ -59,7 +58,7 @@ export function FavoritesView({ products, lang, t, catalog }: Props) {
       ) : (
         <ul className="mt-8 grid grid-cols-2 gap-x-3 gap-y-12 lg:grid-cols-3">
           <AnimatePresence mode="popLayout" initial={false}>
-            {items.map((p) => {
+            {items.map((p, i) => {
               const hasSizes = (p.variants?.length ?? 0) > 0;
               return (
                 <motion.li
@@ -69,7 +68,7 @@ export function FavoritesView({ products, lang, t, catalog }: Props) {
                   transition={{ duration: 0.5, ease: EASE }}
                   className="relative flex flex-col"
                 >
-                  <ProductCard product={p} t={catalog} lang={lang} />
+                  <ProductCard product={p} t={catalog} lang={lang} eager={i < 3} />
                   <button
                     type="button"
                     onClick={() => shop.toggleFavorite(p.slug)}

@@ -45,6 +45,7 @@ export async function updateOrder(number: number, change: OrderChange): Promise<
     let event: { kind: OrderEvent["kind"]; from: string | null; to: string | null };
     if ("status" in change) {
       if (!orderStatuses.includes(change.status)) throw new Error("Unknown status.");
+      if (change.status === "awaiting_payment") throw new Error("Only the checkout puts an order in “Awaiting payment”.");
       if (change.status === "ready_for_pickup" && row.method !== "pickup") throw new Error("Only pickup orders can be ready for pickup.");
       if (change.status === "shipped" && row.method !== "ship") throw new Error("Pickup orders aren't shipped.");
       patch = { status: change.status };

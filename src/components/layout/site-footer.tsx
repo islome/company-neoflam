@@ -10,7 +10,7 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
-import { site } from "@/config/site";
+import { neoflamUzPage, site } from "@/config/site";
 import { Logo } from "./logo";
 
 type T = Dictionary["footer"];
@@ -18,8 +18,7 @@ type T = Dictionary["footer"];
 const link = "rounded-sm underline-offset-4 transition-opacity duration-300 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
 /** A page on neoflam.uz in the visitor's language (company and legal pages this site doesn't have yet). */
-const neoflamUz = (lang: Locale, page: keyof typeof site.links.pages) =>
-  `${site.links.neoflamUz}/${lang}/${site.links.pages[page]}`;
+const neoflamUz = neoflamUzPage;
 
 export function SiteFooter({ t, lang }: { t: T; lang: Locale }) {
   const social = [

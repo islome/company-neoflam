@@ -4,6 +4,7 @@ import { sizeLabel } from "@/lib/catalog/variant-label";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { site } from "@/config/site";
 import { getStores } from "@/lib/stores";
+import { isOnline } from "@/lib/online-payments";
 import { ORDER_SELECT, customerOrderCounts, toStudioOrder, type OrderRow } from "@/lib/studio/studio-orders";
 import { uzs, type StudioOrder } from "@/lib/studio/order-types";
 import type { ColorKey } from "@/data/catalog";
@@ -221,7 +222,9 @@ export async function orderAlert(o: StudioOrder, kind: "new" | "paid" = "new") {
   const payment = [
     `💳 <b>To‘lov:</b> ${pay} · <b>${payState}</b>`,
     o.payment.method !== "cash" && o.payment.status === "unpaid"
-      ? "Onlayn to‘lov hali ulanmagan: mijozga qo‘ng‘iroq qilib, to‘lovni kelishib oling."
+      ? isOnline(o.payment.method)
+        ? `Mijoz ${o.payment.method === "click" ? "Click" : "Payme"} sahifasiga yo‘naltirildi. To‘lov o‘tishi bilan bu yerga xabar keladi.`
+        : "Onlayn to‘lov hali ulanmagan: mijozga qo‘ng‘iroq qilib, to‘lovni kelishib oling."
       : null,
   ]
     .filter(Boolean)
@@ -289,18 +292,33 @@ export async function notifyOrderChange(o: StudioOrder, e: OrderChangeEvent) {
   }
 }
 
+/** Loads an order the way alerts show it. */
+async function alertOrder(number: number) {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) throw new Error("Supabase is not configured");
+  const { data, error } = await supabase.from("neoflam_orders").select(ORDER_SELECT).eq("number", number).single();
+  if (error || !data) throw error ?? new Error("order not found");
+  const row = data as unknown as OrderRow;
+  const counts = await customerOrderCounts([row.customer_id]);
+  // The alert shows no photos, so no image lookup is needed.
+  return toStudioOrder(row, { products: new Map(), gifts: new Map() }, counts.get(row.customer_id) ?? 1);
+}
+
+/** Payme confirmed a payment (full paid message) or a refund was made in the Payme cabinet (short update). */
+export async function notifyPaymentChange(number: number, from: string, to: "paid" | "refunded") {
+  if (telegramState() !== "on") return;
+  try {
+    await notifyOrderChange(await alertOrder(number), { kind: "payment", from, to });
+  } catch (e) {
+    console.error(`[telegram] order ${number} payment alert failed:`, e instanceof Error ? e.message : JSON.stringify(e));
+  }
+}
+
 /** Sends the alert for a just-placed order. Never throws: the order is saved whatever happens here. */
 export async function notifyNewOrder(number: number) {
   if (telegramState() !== "on") return;
-  const supabase = getSupabaseAdmin();
-  if (!supabase) return;
   try {
-    const { data, error } = await supabase.from("neoflam_orders").select(ORDER_SELECT).eq("number", number).single();
-    if (error || !data) throw error ?? new Error("order not found");
-    const row = data as unknown as OrderRow;
-    const counts = await customerOrderCounts([row.customer_id]);
-    // The alert shows no photos, so no image lookup is needed.
-    const order = toStudioOrder(row, { products: new Map(), gifts: new Map() }, counts.get(row.customer_id) ?? 1);
+    const order = await alertOrder(number);
     const result = await sendToStaff(await orderAlert(order));
     if (result.error) console.error(`[telegram] order ${number}: sent to ${result.sent} of ${result.of} chats:`, result.error);
   } catch (e) {

@@ -112,4 +112,6 @@ export type Product = {
   listPrice?: number | null;
   /** For a set (such as "FIKA 6 set"): slugs of the products it contains. Empty for other products. */
   setItems?: string[];
+  /** false when staff marked it sold out in the Studio: shown as out of stock and can't be ordered. */
+  inStock?: boolean;
 };

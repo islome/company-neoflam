@@ -25,10 +25,11 @@ type ProductRow = {
   brand: string | null;
   set_items: string[] | null;
   is_active: boolean;
+  in_stock: boolean | null;
 };
 
 const COLUMNS =
-  "slug, name, category, product_type, colors, price_uzs, image_url, tagline_uz, tagline_ru, tagline_en, sort_order, added_at, gallery, features, variants, collection, brand, set_items, is_active";
+  "slug, name, category, product_type, colors, price_uzs, image_url, tagline_uz, tagline_ru, tagline_en, sort_order, added_at, gallery, features, variants, collection, brand, set_items, is_active, in_stock";
 
 const toProduct = (r: ProductRow): Product => ({
   slug: r.slug,
@@ -47,6 +48,7 @@ const toProduct = (r: ProductRow): Product => ({
   collection: r.collection,
   brand: r.brand ?? "Neoflam",
   setItems: r.set_items ?? [],
+  inStock: r.in_stock ?? true,
 });
 
 /**
@@ -84,13 +86,25 @@ async function loadProducts(): Promise<Product[]> {
   return (data as ProductRow[]).map(toProduct);
 }
 
-export type StudioProduct = Product & { active: boolean };
+/** Fiscal receipt details, needed by the payment provider. Studio only: the shop never loads them. */
+export type Fiscal = { mxik: string | null; packageCode: string | null; vatPercent: number | null };
+
+export type StudioProduct = Product & { active: boolean; fiscal: Fiscal };
+
+type StudioRow = ProductRow & { mxik_code: string | null; package_code: string | null; vat_percent: number | null };
 
 /** Every product for the Studio, hidden ones included, never cached. */
 export async function getStudioProducts(): Promise<StudioProduct[]> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return [];
-  const { data, error } = await supabase.from("products").select(COLUMNS).order("sort_order");
+  const { data, error } = await supabase
+    .from("products")
+    .select(`${COLUMNS}, mxik_code, package_code, vat_percent`)
+    .order("sort_order");
   if (error) throw new Error(`Could not load products: ${error.message}`);
-  return (data as ProductRow[]).map((r) => ({ ...toProduct(r), active: r.is_active }));
+  return (data as unknown as StudioRow[]).map((r) => ({
+    ...toProduct(r),
+    active: r.is_active,
+    fiscal: { mxik: r.mxik_code, packageCode: r.package_code, vatPercent: r.vat_percent },
+  }));
 }

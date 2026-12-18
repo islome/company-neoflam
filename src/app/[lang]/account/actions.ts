@@ -2,12 +2,14 @@
 
 import { getProducts } from "@/lib/catalog/products";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { hasLocale, type Locale } from "@/i18n/config";
+import { checkoutUrl, expireAwaitingOrders, isOnline, type OnlineMethod } from "@/lib/online-payments";
 import type { Variant } from "@/data/variants";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_ORDERS = 30;
 
-export type OrderStatus = "new" | "confirmed" | "ready_for_pickup" | "shipped" | "completed" | "cancelled";
+export type OrderStatus = "awaiting_payment" | "new" | "confirmed" | "ready_for_pickup" | "shipped" | "completed" | "cancelled";
 
 export type MyOrderItem = {
   slug: string;
@@ -31,6 +33,8 @@ export type MyOrder = {
   /** null while the delivery fee is still to be set. */
   delivery: number | null;
   paid: boolean;
+  /** Placed with Payme or Click and not paid yet: the customer can (still) pay it on that page. Null otherwise. */
+  payOnline: OnlineMethod | null;
   items: MyOrderItem[];
 };
 
@@ -38,7 +42,7 @@ export type MyOrder = {
 export type MyAccount = { name: string | null; since: string | null; orders: MyOrder[] };
 
 const ORDER_FIELDS =
-  "number, created_at, status, method, city, street, house, pickup_address, total_uzs, delivery_uzs, payment_status, first_name, last_name, " +
+  "number, created_at, status, method, city, street, house, pickup_address, total_uzs, delivery_uzs, payment_method, payment_status, first_name, last_name, " +
   "neoflam_order_items (product_slug, product_name, variant, color, qty, line_total_uzs, is_gift, created_at)";
 
 type Row = {
@@ -52,6 +56,7 @@ type Row = {
   pickup_address: string | null;
   total_uzs: number;
   delivery_uzs: number | null;
+  payment_method: string;
   payment_status: string;
   first_name: string;
   last_name: string;
@@ -79,6 +84,7 @@ export async function getMyOrders(deviceId: string): Promise<MyAccount> {
   if (!supabase || typeof deviceId !== "string" || !UUID.test(deviceId)) return empty;
 
   try {
+    await expireAwaitingOrders();
     const [bag, favs] = await Promise.all([
       supabase.from("neoflam_bag_items").select("customer_id").eq("device_id", deviceId).not("customer_id", "is", null),
       supabase.from("neoflam_favorites").select("customer_id").eq("device_id", deviceId).not("customer_id", "is", null),
@@ -122,6 +128,13 @@ export async function getMyOrders(deviceId: string): Promise<MyAccount> {
       total: r.total_uzs + (r.delivery_uzs ?? 0),
       delivery: r.delivery_uzs,
       paid: r.payment_status === "paid",
+      payOnline:
+        r.payment_status === "unpaid" &&
+        r.status !== "cancelled" &&
+        r.total_uzs + (r.delivery_uzs ?? 0) > 0 &&
+        isOnline(r.payment_method)
+          ? r.payment_method
+          : null,
       items: [...r.neoflam_order_items]
         .sort((a, b) => Number(!!a.is_gift) - Number(!!b.is_gift) || a.created_at.localeCompare(b.created_at))
         .map((i) => ({
@@ -145,4 +158,54 @@ export async function getMyOrders(deviceId: string): Promise<MyAccount> {
     console.error("[account] getMyOrders failed:", e instanceof Error ? e.message : JSON.stringify(e));
     return empty;
   }
+}
+
+/**
+ * The Payme or Click payment page for one of this browser's unpaid online orders (the customer left
+ * before paying, or came back later). Null when the order isn't theirs or can't be paid now.
+ */
+export async function payLink(number: number, deviceId: string, lang: Locale): Promise<string | null> {
+  const mine = (await getMyOrders(deviceId)).orders.find((o) => o.number === number && o.payOnline);
+  if (!mine?.payOnline) return null;
+  return checkoutUrl(
+    mine.payOnline,
+    { number: mine.number, total_uzs: mine.total - (mine.delivery ?? 0), delivery_uzs: mine.delivery },
+    hasLocale(String(lang)) ? lang : "uz",
+  );
+}
+
+export type PaymentResult = {
+  state: "paid" | "awaiting" | "cancelled" | "refunded";
+  number: number;
+  total: number;
+  method: "ship" | "pickup";
+  payOnline: OnlineMethod | null;
+};
+
+/**
+ * How the payment for one of this browser's orders stands, for the page Payme or Click sends the customer back to.
+ * Null when the order wasn't placed from this browser (order numbers are guessable, so nothing is shown).
+ * One small query, as the page asks again every few seconds while the payment is confirmed.
+ */
+export async function paymentResult(number: number, deviceId: string): Promise<PaymentResult | null> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase || !Number.isSafeInteger(number) || typeof deviceId !== "string" || !UUID.test(deviceId)) return null;
+  const { data: o } = await supabase
+    .from("neoflam_orders")
+    .select("number, status, method, payment_method, payment_status, total_uzs, delivery_uzs, created_at")
+    .eq("number", number)
+    .eq("device_id", deviceId)
+    .maybeSingle();
+  if (!o) return null;
+  const total = o.total_uzs + (o.delivery_uzs ?? 0);
+  // Past its 24 hours it's as good as cancelled (the next Studio or orders visit cancels it for real).
+  const expired = o.status === "awaiting_payment" && Date.now() - Date.parse(o.created_at) > 24 * 60 * 60 * 1000;
+  const cancelled = o.status === "cancelled" || expired;
+  return {
+    state: o.payment_status === "paid" ? "paid" : o.payment_status === "refunded" ? "refunded" : cancelled ? "cancelled" : "awaiting",
+    number: Number(o.number),
+    total,
+    method: o.method,
+    payOnline: o.payment_status === "unpaid" && !cancelled && total > 0 && isOnline(o.payment_method) ? o.payment_method : null,
+  };
 }

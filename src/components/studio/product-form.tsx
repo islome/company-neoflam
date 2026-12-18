@@ -107,6 +107,10 @@ export function ProductForm({
   );
   const [sizes, setSizes] = useState<SizeRow[]>((product?.variants ?? []).map(toRow));
   const [active, setActive] = useState(product?.active ?? true);
+  const [inStock, setInStock] = useState(product?.inStock ?? true);
+  const [mxik, setMxik] = useState(product?.fiscal.mxik ?? "");
+  const [packageCode, setPackageCode] = useState(product?.fiscal.packageCode ?? "");
+  const [vat, setVat] = useState(product?.fiscal.vatPercent != null ? String(product.fiscal.vatPercent) : "");
   const [setItems, setSetItems] = useState<string[]>(product?.setItems ?? []);
   // The gift is saved with the product, only when changed here.
   const [giftSlug, setGiftSlug] = useState<string | null>(gift?.giftSlug ?? null);
@@ -142,6 +146,8 @@ export function ProductForm({
       brand,
       collection,
       active,
+      inStock,
+      fiscal: { mxik: mxik.trim() || null, packageCode: packageCode.trim() || null, vatPercent: vat.trim() === "" ? null : Number(vat) },
     });
     if (!result.ok) {
       setBusy(false);
@@ -448,12 +454,55 @@ export function ProductForm({
         />
       )}
 
+      <fieldset className="mt-5">
+        <legend className="caption-5 text-ink-soft">Fiscal receipt (needed for online payments; codes from tasnif.soliq.uz)</legend>
+        <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_7rem]">
+          <label className="block">
+            <span className="caption-3 text-steel">MXIK (IKPU) code · 17 digits</span>
+            <input
+              inputMode="numeric"
+              value={mxik}
+              onChange={(e) => setMxik(e.target.value.replace(/[^\d]/g, "").slice(0, 17))}
+              placeholder="e.g. 07323001001000000"
+              aria-invalid={mxik !== "" && mxik.length !== 17}
+              className={`${inputClass} mt-1 font-mono tabular-nums`}
+            />
+          </label>
+          <label className="block">
+            <span className="caption-3 text-steel">Package code</span>
+            <input
+              inputMode="numeric"
+              value={packageCode}
+              onChange={(e) => setPackageCode(e.target.value.replace(/[^\d]/g, "").slice(0, 20))}
+              className={`${inputClass} mt-1 font-mono tabular-nums`}
+            />
+          </label>
+          <label className="block">
+            <span className="caption-3 text-steel">VAT %</span>
+            <input
+              inputMode="numeric"
+              value={vat}
+              onChange={(e) => setVat(e.target.value.replace(/[^\d]/g, "").slice(0, 3))}
+              placeholder="12"
+              className={`${inputClass} mt-1 tabular-nums`}
+            />
+          </label>
+        </div>
+        {mxik !== "" && mxik.length !== 17 && <p className="caption-3 mt-1 text-brand">The MXIK code has {mxik.length} of 17 digits.</p>}
+      </fieldset>
+
       {children}
 
-      <label className="mt-5 inline-flex cursor-pointer items-center gap-3">
-        <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="size-4 accent-[#141414]" />
-        <span className="caption-1 text-ink">Visible in the shop</span>
-      </label>
+      <div className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
+        <label className="inline-flex cursor-pointer items-center gap-3">
+          <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="size-4 accent-[#141414]" />
+          <span className="caption-1 text-ink">Visible in the shop</span>
+        </label>
+        <label className="inline-flex cursor-pointer items-center gap-3">
+          <input type="checkbox" checked={inStock} onChange={(e) => setInStock(e.target.checked)} className="size-4 accent-[#141414]" />
+          <span className="caption-1 text-ink">In stock (untick when sold out: customers then can&apos;t order it)</span>
+        </label>
+      </div>
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <button type="button" onClick={save} disabled={!canSave || busy || uploading > 0} className={primaryButton}>

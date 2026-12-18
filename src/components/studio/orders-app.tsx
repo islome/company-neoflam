@@ -9,6 +9,7 @@ import {
   ArrowCounterClockwise,
   Check,
   CheckCircle,
+  Clock,
   Copy,
   CreditCard,
   EnvelopeSimple,
@@ -57,6 +58,7 @@ type Props = {
 };
 
 const STATUS: Record<OrderStatus, { label: string; className: string; dot: string }> = {
+  awaiting_payment: { label: "Awaiting payment", className: "bg-[#f1ecfa] text-[#5b3c99]", dot: "bg-[#5b3c99]" },
   new: { label: "New", className: "bg-[#fdecec] text-brand", dot: "bg-brand" },
   confirmed: { label: "Confirmed", className: "bg-[#e7eefa] text-[#24508f]", dot: "bg-[#24508f]" },
   ready_for_pickup: { label: "Ready for pickup", className: "bg-[#fff3d6] text-[#7a5300]", dot: "bg-[#c98a00]" },
@@ -107,7 +109,13 @@ const monthKey = (iso: string) => iso.slice(0, 7);
 
 /** What the customer pays in all: products after codes, plus the delivery fee once it is set. */
 const toPay = (o: StudioOrder) => o.total + (o.delivery ?? 0);
-const isOpen = (o: StudioOrder) => o.status !== "completed" && o.status !== "cancelled";
+/** Staff have something to do: not finished, and not still waiting for the customer to pay online. */
+const isOpen = (o: StudioOrder) => o.status !== "completed" && o.status !== "cancelled" && o.status !== "awaiting_payment";
+/** Statuses staff can pick. "Awaiting payment" is set only by the checkout, so it shows only while an order has it. */
+const pickable = (o: StudioOrder) =>
+  orderStatuses.filter(
+    (s) => (o.method === "pickup" ? s !== "shipped" : s !== "ready_for_pickup") && (s !== "awaiting_payment" || o.status === s),
+  );
 
 /** The one step staff usually take next. */
 function nextStep(o: StudioOrder): { to: OrderStatus; label: string } | null {
@@ -168,7 +176,7 @@ export function OrdersApp({ view, orders: loaded, now, canSave, telegram, colorN
   const newOrders = useMemo(() => orders.filter((o) => o.status === "new").length, [orders]);
 
   const counts = useMemo(() => {
-    const c: Record<StatusFilter, number> = { all: here.length, open: 0, new: 0, confirmed: 0, ready_for_pickup: 0, shipped: 0, completed: 0, cancelled: 0 };
+    const c: Record<StatusFilter, number> = { all: here.length, open: 0, awaiting_payment: 0, new: 0, confirmed: 0, ready_for_pickup: 0, shipped: 0, completed: 0, cancelled: 0 };
     for (const o of here) {
       c[o.status]++;
       if (isOpen(o)) c.open++;
@@ -178,7 +186,8 @@ export function OrdersApp({ view, orders: loaded, now, canSave, telegram, colorN
 
   const stats = useMemo(() => {
     const month = monthKey(now);
-    const live = orders.filter((o) => o.status !== "cancelled");
+    // Orders still waiting for an online payment aren't owed yet: they're paid online or cancelled.
+    const live = orders.filter((o) => o.status !== "cancelled" && o.status !== "awaiting_payment");
     const unpaid = live.filter((o) => o.payment.status === "unpaid");
     const paidMonth = live.filter((o) => o.payment.status === "paid" && monthKey(o.createdAt) === month);
     const monthOrders = live.filter((o) => monthKey(o.createdAt) === month);
@@ -517,9 +526,7 @@ function ArchiveList({ lang, orders, newOrders, opened, canSave, colorNames, var
                     onChange={(e) => change(o, { status: e.target.value as OrderStatus }, `Order №${o.number}: ${STATUS[e.target.value as OrderStatus].label.toLowerCase()}.`)}
                     className={`caption-1 w-full rounded-full border-0 px-3 py-1.5 ${STATUS[o.status].className}`}
                   >
-                    {orderStatuses
-                      .filter((s) => (o.method === "pickup" ? s !== "shipped" : s !== "ready_for_pickup"))
-                      .map((s) => (
+                    {pickable(o).map((s) => (
                         <option key={s} value={s}>
                           {STATUS[s].label}
                         </option>
@@ -770,9 +777,7 @@ function OrderDetail({ order: o, canSave, colorNames, variantTypeNames, units, o
                 onChange={(e) => change("status", { status: e.target.value as OrderStatus }, "Status changed.")}
                 className="caption-1 rounded-full border border-line bg-white px-3 py-2.5 text-ink"
               >
-                {orderStatuses
-                  .filter((s) => (o.method === "pickup" ? s !== "shipped" : s !== "ready_for_pickup"))
-                  .map((s) => (
+                {pickable(o).map((s) => (
                     <option key={s} value={s}>
                       {STATUS[s].label}
                     </option>
@@ -892,8 +897,19 @@ function OrderDetail({ order: o, canSave, colorNames, variantTypeNames, units, o
             <p className="body-6 text-ink">{payMethodName(o.payment.method, o.method)}</p>
             <div className="mt-2 flex items-center gap-2">
               <Badge className={PAYMENT[o.payment.status].className}>{PAYMENT[o.payment.status].label}</Badge>
-              {o.payment.method !== "cash" && o.payment.status === "unpaid" && (
-                <span className="caption-3 text-steel">Online payments aren&apos;t connected yet: check it arrived, then mark it paid.</span>
+              {o.payment.online ? (
+                <span className="caption-3 text-steel">
+                  {o.payment.status === "unpaid"
+                    ? `${payMethodName(o.payment.method, o.method)} marks it paid by itself once the customer pays, and it then appears as a new order.`
+                    : o.payment.method === "click"
+                      ? "To refund a Click payment, cancel it in the Click merchant cabinet, then mark the order Refunded here: Click doesn’t tell the site."
+                      : "To refund a Payme payment, cancel it in the Payme Business cabinet: the order then shows as refunded here."}
+                </span>
+              ) : (
+                o.payment.method !== "cash" &&
+                o.payment.status === "unpaid" && (
+                  <span className="caption-3 text-steel">Online payments aren&apos;t connected yet: check it arrived, then mark it paid.</span>
+                )
               )}
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -1149,6 +1165,14 @@ function StaffNote({ order: o, canSave, busy, onSave }: { order: StudioOrder; ca
 
 /** Placed → Confirmed → Ready / Shipped → Completed, with the current step highlighted. */
 function Progress({ order: o }: { order: StudioOrder }) {
+  if (o.status === "awaiting_payment") {
+    return (
+      <p className="caption-1 mt-5 flex items-center gap-2 rounded-lg bg-[#f1ecfa] px-3 py-2 text-[#5b3c99]">
+        <Clock className="size-4 shrink-0" /> Waiting for the customer to pay on {payMethodName(o.payment.method, o.method)}. Nothing to prepare yet: it becomes a new
+        order once paid, and is cancelled by itself if still unpaid 24 hours after it was placed.
+      </p>
+    );
+  }
   if (o.status === "cancelled") {
     return (
       <p className="caption-1 mt-5 flex items-center gap-2 rounded-lg bg-mist px-3 py-2 text-steel">

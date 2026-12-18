@@ -1,5 +1,6 @@
 import "server-only";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { expireAwaitingOrders, isOnline } from "@/lib/online-payments";
 import { getStudioProducts } from "@/lib/catalog/products";
 import type { OrderEvent, OrderStatus, PaymentStatus, StudioOrder } from "./order-types";
 import type { PayMethod } from "@/lib/checkout-draft";
@@ -123,7 +124,7 @@ export function toStudioOrder(r: OrderRow, images: ImageLookup, customerOrders: 
       note: r.courier_note,
     },
     pickup: r.method === "pickup" && r.pickup_store ? { store: r.pickup_store, address: r.pickup_address } : null,
-    payment: { method: r.payment_method, status: r.payment_status },
+    payment: { method: r.payment_method, status: r.payment_status, online: isOnline(r.payment_method) },
     promo: r.promo_code ? { code: r.promo_code, percent: r.promo_percent, off: r.promo_uzs } : null,
     voucher: r.voucher_code ? { code: r.voucher_code, off: r.voucher_uzs } : null,
     subtotal: r.subtotal_uzs,
@@ -142,6 +143,7 @@ export function toStudioOrder(r: OrderRow, images: ImageLookup, customerOrders: 
 export async function getStudioOrders(): Promise<StudioOrder[]> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return [];
+  await expireAwaitingOrders();
   const [res, images] = await Promise.all([
     supabase.from("neoflam_orders").select(ORDER_SELECT).order("created_at", { ascending: false }).limit(LIMIT),
     loadImages(),

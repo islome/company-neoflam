@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { CheckCircle, Handbag, Storefront, Truck } from "@phosphor-icons/react";
+import { CheckCircle, Storefront, Truck } from "@phosphor-icons/react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
 import type { Product } from "@/data/catalog";
@@ -34,6 +34,7 @@ import { StepHeader } from "./step-header";
 import { PickupStores } from "./pickup-stores";
 import { DeliverySummary, ReviewStep } from "./review-step";
 import { placeOrder } from "@/app/[lang]/checkout/actions";
+import { EmptyBox } from "@/components/ui/empty-box";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -66,14 +67,12 @@ export function CheckoutView(props: Props) {
     return (
       <div className="mx-auto max-w-5xl px-4 pt-8 pb-24 sm:px-6">
         <h1 className="heading-5 text-ink">{props.t.title}</h1>
-        <div className="mt-6 flex flex-col items-start gap-4 rounded-2xl bg-mist p-8">
-          <span className="flex size-12 items-center justify-center rounded-full bg-white text-ink-soft">
-            <Handbag className="size-6" />
-          </span>
+        <div className="mt-8 flex flex-col items-center gap-3 px-6 py-10 text-center">
+          <EmptyBox className="size-35 sm:size-40" />
           <p className="body-3 text-ink">{shopT.emptyBag}</p>
           <Link
             href={`/${lang}/products`}
-            className="button-sm rounded-full bg-ink px-4 py-2 text-white transition-transform duration-300 active:scale-[0.98]"
+            className="button-sm mt-2 rounded-full bg-ink px-4 py-2 text-white transition-transform duration-300 active:scale-[0.98]"
           >
             {shopT.browse}
           </Link>
@@ -86,27 +85,47 @@ export function CheckoutView(props: Props) {
   );
 }
 
-type Placed = { number: number; phone: string; payment: PayMethod };
+type Placed = { number: number; phone: string; payment: PayMethod; payUrl?: string };
 
 /** Thank-you screen after the order is saved. The bag is already empty by now. */
 function OrderPlaced({ placed, lang, t }: { placed: Placed; lang: Locale; t: Dictionary["checkout"] }) {
   useEffect(() => {
     window.scrollTo({ top: 0 });
     document.getElementById("co-placed-title")?.focus({ preventScroll: true });
-  }, []);
+    // Payme: a moment to see the order number, then on to Payme's page to pay.
+    if (!placed.payUrl) return;
+    const go = window.setTimeout(() => window.location.assign(placed.payUrl!), 1500);
+    return () => window.clearTimeout(go);
+  }, [placed.payUrl]);
   return (
     <div className="mx-auto max-w-xl px-4 pt-16 pb-24 text-center sm:px-6">
       <CheckCircle weight="fill" className="mx-auto size-16 text-open" aria-hidden />
       <h1 id="co-placed-title" tabIndex={-1} className="heading-4 mt-6 text-ink outline-none">
-        {t.place.doneTitle}
+        {placed.payUrl ? t.place.payTitle : t.place.doneTitle}
       </h1>
       <div className="mt-8 rounded-2xl bg-mist p-6">
         <p className="title-4 text-steel">{t.place.number}</p>
         <p className="heading-3 mt-1 text-ink">№ {placed.number}</p>
       </div>
-      <p className="body-3 mt-6 text-ink">{t.place.call.replace("{phone}", `+998 ${formatPhone(placed.phone)}`)}</p>
-      {placed.payment !== "cash" && (
-        <p className="body-6 mt-2 text-steel">{t.place.payLater.replace("{method}", t.payMethods[placed.payment])}</p>
+      {placed.payUrl ? (
+        <>
+          <p className="body-3 mt-6 text-ink" role="status">
+            {t.place.toPay.replace("{method}", t.payMethods[placed.payment])}
+          </p>
+          <a
+            href={placed.payUrl}
+            className="button-md mt-6 inline-flex rounded-full bg-ink px-8 py-4 text-white transition-[background-color,transform] duration-300 hover:bg-ink/85 active:scale-[0.98]"
+          >
+            {t.place.payNow.replace("{method}", t.payMethods[placed.payment])}
+          </a>
+        </>
+      ) : (
+        <>
+          <p className="body-3 mt-6 text-ink">{t.place.call.replace("{phone}", `+998 ${formatPhone(placed.phone)}`)}</p>
+          {placed.payment !== "cash" && (
+            <p className="body-6 mt-2 text-steel">{t.place.payLater.replace("{method}", t.payMethods[placed.payment])}</p>
+          )}
+        </>
       )}
       <Link
         href={`/${lang}/products`}
@@ -197,15 +216,15 @@ function CheckoutForm({
 
   const [placing, startPlacing] = useTransition();
   const [placeError, setPlaceError] = useState<string>();
-  const place = () =>
+  const place = (agreed: boolean) =>
     startPlacing(async () => {
       setPlaceError(undefined);
       try {
-        const res = await placeOrder({ lang, draft, bag: lines.map((l) => l.item), pickup, device: deviceId() });
+        const res = await placeOrder({ lang, draft, bag: lines.map((l) => l.item), pickup, device: deviceId(), agreed });
         if (!res.ok) return setPlaceError(t.place.errors[res.error]);
         // Keep the contact and address for next time, but start the steps and codes fresh.
         saveDraft({ ...draft, done: false, paymentDone: false, payment: "", voucher: null, promo: null });
-        onPlaced({ number: res.number, phone: draft.phone, payment: draft.payment as PayMethod });
+        onPlaced({ number: res.number, phone: draft.phone, payment: draft.payment as PayMethod, payUrl: res.payUrl });
         shop.clearBag();
       } catch {
         setPlaceError(t.place.errors.failed);

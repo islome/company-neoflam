@@ -36,5 +36,5 @@ export function proxy(request: NextRequest) {
 export const config = {
   // Skip API routes, Next internals and the real files: public/images, public/models,
   // .well-known and the app icons. Add a new top-level public file or folder here too.
-  matcher: ["/((?!api|_next|images/|models/|payment-icons/|\\.well-known/|favicon\\.ico|icon\\.svg).*)"],
+  matcher: ["/((?!api|_next|images/|models/|payment-icons/|animations/|\\.well-known/|favicon\\.ico|icon\\.svg).*)"],
 };

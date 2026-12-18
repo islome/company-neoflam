@@ -125,13 +125,22 @@ export function Purchase({ product, variants, cover, t, catalog, shopT, lang }: 
       )}
 
       <div className="flex gap-3">
-        <button
-          type="button"
-          onClick={addToBag}
-          className="button-md flex h-14 flex-1 items-center justify-center rounded-full bg-ink px-6 text-white transition-[background-color,transform] duration-300 hover:bg-ink/85 active:scale-[0.98]"
-        >
-          {shopT.addToBag}
-        </button>
+        {product.inStock === false ? (
+          <span
+            aria-disabled="true"
+            className="button-md flex h-14 flex-1 cursor-not-allowed items-center justify-center rounded-full bg-line px-6 text-ink/50"
+          >
+            {catalog.soldOut}
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={addToBag}
+            className="button-md flex h-14 flex-1 items-center justify-center rounded-full bg-ink px-6 text-white transition-[background-color,transform] duration-300 hover:bg-ink/85 active:scale-[0.98]"
+          >
+            {shopT.addToBag}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => shop.toggleFavorite(product.slug)}

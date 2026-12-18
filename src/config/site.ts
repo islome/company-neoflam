@@ -126,6 +126,13 @@ export const site = {
       privacy: "privacy",
       terms: "terms",
       dataPolicy: "data-policy",
+      delivery: "delivery",
+      returns: "return",
+      warranty: "warranty",
     },
   },
 } as const;
+
+/** A company or legal page on neoflam.uz, in the visitor's language. */
+export const neoflamUzPage = (lang: Locale, page: keyof typeof site.links.pages) =>
+  `${site.links.neoflamUz}/${lang}/${site.links.pages[page]}`;

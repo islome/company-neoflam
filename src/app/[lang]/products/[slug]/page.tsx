@@ -17,6 +17,7 @@ import { SetCard, SetPieces, setPieces, setsContaining } from "@/components/prod
 import { FeatureStory } from "@/components/product/feature-story";
 import { CaretDown } from "@phosphor-icons/react/dist/ssr";
 import { sizeLabel } from "@/lib/catalog/variant-label";
+import { neoflamUzPage } from "@/config/site";
 
 /**
  * Cache Components needs at least one slug at build time. When Supabase has no active products or is not
@@ -208,7 +209,15 @@ async function ProductDetail({ params }: { params: PageProps<"/[lang]/products/[
               </Accordion>
               <Accordion title={t.deliveryTitle}>
                 <p>
-                  {t.deliveryBody}{" "}
+                  {t.deliveryBody}
+                </p>
+                <p className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+                  <a href={neoflamUzPage(lang, "delivery")} className="rounded-sm text-ink underline underline-offset-4">
+                    {t.deliveryTerms}
+                  </a>
+                  <a href={neoflamUzPage(lang, "returns")} className="rounded-sm text-ink underline underline-offset-4">
+                    {t.returnsTerms}
+                  </a>
                   <Link href={`/${lang}/stores`} className="rounded-sm text-ink underline underline-offset-4">
                     {t.cta}
                   </Link>

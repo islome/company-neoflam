@@ -1,11 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ArrowUpRight, Clock, MapPin } from "@phosphor-icons/react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
-import type { Store } from "@/config/site";
+import { neoflamUzPage, type Store } from "@/config/site";
 import { type Draft, formatPhone } from "@/lib/checkout-draft";
 import { storeTitle } from "@/components/stores/store-locator";
 import { directionsLink } from "@/components/stores/store-links";
@@ -119,12 +119,21 @@ export function ReviewStep({
   totalLabel: string;
   onEditDelivery: () => void;
   onEditPayment: () => void;
-  onPlace: () => void;
+  onPlace: (agreed: boolean) => void;
   placing: boolean;
   placeError?: string;
 }) {
   const now = useTashkentMinutes();
   const pickup = draft.method === "pickup" && store;
+  const [agreed, setAgreed] = useState(false);
+  const [tried, setTried] = useState(false);
+  const [before, after] = t.place.agree.split("{offer}");
+  const [middle, end] = after.split("{policy}");
+  const docLink = (href: string, label: string) => (
+    <a href={href} target="_blank" rel="noopener" className="rounded-sm text-ink underline underline-offset-4">
+      {label}
+    </a>
+  );
 
   return (
     <div className="mt-6 flex flex-col gap-4">
@@ -163,6 +172,28 @@ export function ReviewStep({
       </div>
 
       <div className="flex flex-col items-end gap-3">
+        <label className="body-6 flex w-full cursor-pointer items-start gap-3 rounded-2xl border border-hairline p-4 text-ink-soft">
+          <input
+            type="checkbox"
+            checked={agreed}
+            onChange={(e) => setAgreed(e.target.checked)}
+            aria-invalid={tried && !agreed}
+            aria-describedby={tried && !agreed ? "co-agree-error" : undefined}
+            className="mt-1 size-4 shrink-0 accent-[#141414]"
+          />
+          <span>
+            {before}
+            {docLink(neoflamUzPage(lang, "terms"), t.place.offerLink)}
+            {middle}
+            {docLink(neoflamUzPage(lang, "dataPolicy"), t.place.policyLink)}
+            {end}
+          </span>
+        </label>
+        {tried && !agreed && (
+          <p id="co-agree-error" role="alert" className="body-6 w-full text-brand">
+            {t.place.errors.terms}
+          </p>
+        )}
         {placeError && (
           <p role="alert" className="body-6 w-full rounded-2xl border border-brand/30 bg-brand/5 p-4 text-brand">
             {placeError}
@@ -170,7 +201,10 @@ export function ReviewStep({
         )}
         <button
           type="button"
-          onClick={onPlace}
+          onClick={() => {
+            setTried(true);
+            if (agreed) onPlace(true);
+          }}
           disabled={placing}
           aria-busy={placing}
           className={`button-md w-full rounded-full px-8 py-4 text-white transition-[background-color,transform] duration-300 active:scale-[0.98] sm:w-auto ${

@@ -8,6 +8,7 @@ import { getProducts } from "@/lib/catalog/products";
 import { getStores } from "@/lib/stores";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { notifyNewOrder } from "@/lib/telegram";
+import { checkoutUrl, isOnline } from "@/lib/online-payments";
 import type { BagItem } from "@/lib/shop-store";
 import type { Product } from "@/data/catalog";
 import {
@@ -37,8 +38,9 @@ export async function checkCode(kind: AppliedCode["kind"], input: string): Promi
     : { code: hit.code, kind: "voucher", amount: hit.amount };
 }
 
-export type PlaceError = "invalid" | "empty" | "unpriced" | "code" | "unavailable" | "failed";
-export type PlaceResult = { ok: true; number: number } | { ok: false; error: PlaceError };
+export type PlaceError = "invalid" | "empty" | "unpriced" | "soldOut" | "terms" | "code" | "unavailable" | "failed";
+/** payUrl: Payme's or Click's payment page, when the customer chose one and it is connected. */
+export type PlaceResult = { ok: true; number: number; payUrl?: string } | { ok: false; error: PlaceError };
 
 /** Rebuild the draft from whatever the browser sent: known fields only, trimmed and length-capped. */
 function cleanDraft(raw: unknown): Draft {
@@ -79,10 +81,13 @@ export async function placeOrder(input: {
   pickup: string | null;
   /** This browser's anonymous id, so its saved bag and favourites can be tied to the customer. */
   device?: string | null;
+  /** The customer ticked "I accept the public offer and the personal data policy". Required. */
+  agreed?: boolean;
 }): Promise<PlaceResult> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return { ok: false, error: "unavailable" };
 
+  if (input?.agreed !== true) return { ok: false, error: "terms" };
   const lang = hasLocale(String(input?.lang)) ? input.lang : "uz";
   const d = cleanDraft(input?.draft);
   const [products, stores, uz] = await Promise.all([getProducts(), getStores(), getDictionary("uz")]);
@@ -99,6 +104,7 @@ export async function placeOrder(input: {
     const product = bySlug.get(String(raw?.slug));
     if (!product) return { ok: false, error: "invalid" };
     if (product.price === null) return { ok: false, error: "unpriced" };
+    if (product.inStock === false) return { ok: false, error: "soldOut" };
     const qty = Math.trunc(Number(raw.qty));
     if (!(qty >= 1 && qty <= MAX_QTY)) return { ok: false, error: "invalid" };
     const vi = typeof raw.variant === "number" && product.variants?.[raw.variant] ? raw.variant : null;
@@ -166,6 +172,9 @@ export async function placeOrder(input: {
     if (customerError || !customer) throw customerError;
 
     const ship = d.method === "ship";
+    // Payme / Click orders wait for the payment: staff see them (and Telegram hears of them) once they're paid.
+    const online = isOnline(d.payment) ? d.payment : null;
+    const awaiting = online !== null && total > 0;
     const { data: order, error: orderError } = await supabase
       .from("neoflam_orders")
       .insert({
@@ -193,6 +202,8 @@ export async function placeOrder(input: {
         subtotal_uzs: subtotal,
         delivery_uzs: ship ? null : 0,
         total_uzs: total,
+        terms_accepted_at: new Date().toISOString(),
+        ...(awaiting ? { status: "awaiting_payment" } : {}),
       })
       .select("id, number")
       .single();
@@ -221,8 +232,11 @@ export async function placeOrder(input: {
 
     // Tell staff in Telegram once the customer has their answer, so a slow Telegram never holds up the checkout.
     const number = Number(order.number);
-    after(() => notifyNewOrder(number));
-    return { ok: true, number };
+    // Online orders: the full message goes to Telegram when the payment is confirmed instead.
+    if (!awaiting) after(() => notifyNewOrder(number));
+    // Straight on to Payme's / Click's page to pay. Nothing to pay (a voucher covered it all) means no page.
+    const payUrl = awaiting && online ? checkoutUrl(online, { number, total_uzs: total, delivery_uzs: ship ? null : 0 }, lang) : undefined;
+    return { ok: true, number, payUrl };
   } catch (e) {
     console.error("[checkout] placeOrder failed:", e instanceof Error ? e.message : JSON.stringify(e));
     return { ok: false, error: "failed" };

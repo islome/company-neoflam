@@ -9,6 +9,7 @@ import { formatPrice } from "@/lib/catalog/format-price";
 import { sizeLabel } from "@/lib/catalog/variant-label";
 import type { MyOrder, OrderStatus } from "@/app/[lang]/account/actions";
 import { dayLabel, useMyAccount } from "./use-my-account";
+import { PayOnline } from "./pay-online";
 
 type Props = {
   lang: Locale;
@@ -18,6 +19,7 @@ type Props = {
 };
 
 const STATUS_TONE: Record<OrderStatus, string> = {
+  awaiting_payment: "bg-[#fff3d6] text-[#7a5300]",
   new: "bg-mist text-ink",
   confirmed: "bg-mist text-ink",
   ready_for_pickup: "bg-brand/10 text-brand",
@@ -130,6 +132,7 @@ function OrderCard({
           )}
         </p>
       </div>
+      {o.payOnline && <PayOnline number={o.number} method={o.payOnline} lang={lang} t={t} />}
 
       <details className="group mt-4">
         <summary className="button-sm inline-flex cursor-pointer list-none items-center gap-1.5 text-ink transition-opacity duration-300 hover:opacity-70 [&::-webkit-details-marker]:hidden">

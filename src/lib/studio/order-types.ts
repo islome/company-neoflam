@@ -3,7 +3,7 @@ import type { PayMethod } from "@/lib/checkout-draft";
 
 /** Order data shared by the Studio's orders page (client) and its loader and actions (server). */
 
-export const orderStatuses = ["new", "confirmed", "ready_for_pickup", "shipped", "completed", "cancelled"] as const;
+export const orderStatuses = ["awaiting_payment", "new", "confirmed", "ready_for_pickup", "shipped", "completed", "cancelled"] as const;
 export type OrderStatus = (typeof orderStatuses)[number];
 
 export const paymentStatuses = ["unpaid", "paid", "refunded"] as const;
@@ -58,7 +58,8 @@ export type StudioOrder = {
     note: string | null;
   };
   pickup: { store: string; address: string | null } | null;
-  payment: { method: PayMethod; status: PaymentStatus };
+  /** online: a Payme or Click order with that provider connected, so it is marked paid by itself. */
+  payment: { method: PayMethod; status: PaymentStatus; online: boolean };
   promo: { code: string; percent: number | null; off: number } | null;
   voucher: { code: string; off: number } | null;
   subtotal: number;
