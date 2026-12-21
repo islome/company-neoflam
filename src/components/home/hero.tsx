@@ -80,7 +80,8 @@ export function Hero({ hero, videoUrl, lang }: Props) {
                       opacity: offset === 0 ? 1 : 0,
                     }}
                     transition={{ duration: 0.9, ease: EASE }}
-                    className="absolute inset-0"
+                    // Hidden slides wait 40% to the right, over the text column: never let them catch clicks.
+                    className="pointer-events-none absolute inset-0"
                   >
                     <Image
                       src={slide.src}
