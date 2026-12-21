@@ -26,7 +26,7 @@ const en: Dictionary = {
     eyebrow: "Neoflam Uzbekistan · Official branch",
     titleLines: ["Even your mother-in-law", "will approve."],
     subtitle:
-      "Plov won’t stick, pots won’t darken. Now it all comes down to your skill.",
+      "Now it all comes down to your skill.",
     cta: "Find your pot",
     proof: "FIKA Objet Comfort · 2025 German Design Award winner",
     /** Word inside titleLines shown in bold brand red. */

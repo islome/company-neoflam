@@ -24,7 +24,7 @@ const uz = {
     eyebrow: "Neoflam O‘zbekiston · Rasmiy filial",
     titleLines: ["Qaynonangiz ham", "maqtaydi."],
     subtitle:
-      "Osh tagiga olmaydi, qozon qorayib ketmaydi. Endi gap faqat sizning mahoratingizda.",
+      "Endi gap faqat sizning mahoratingizda.",
     cta: "Qozon tanlash",
     proof: "FIKA Objet Comfort · 2025 German Design Award g‘olibi",
     /** Word inside titleLines shown in bold brand red. */
