@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { ArrowUpRight, Clock, MapPin } from "@phosphor-icons/react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
-import { neoflamUzPage, type Store } from "@/config/site";
+import type { Store } from "@/config/site";
 import { type Draft, formatPhone } from "@/lib/checkout-draft";
 import { storeTitle } from "@/components/stores/store-locator";
 import { directionsLink } from "@/components/stores/store-links";
@@ -183,9 +183,9 @@ export function ReviewStep({
           />
           <span>
             {before}
-            {docLink(neoflamUzPage(lang, "terms"), t.place.offerLink)}
+            {docLink(`/${lang}/terms`, t.place.offerLink)}
             {middle}
-            {docLink(neoflamUzPage(lang, "dataPolicy"), t.place.policyLink)}
+            {docLink(`/${lang}/data-policy`, t.place.policyLink)}
             {end}
           </span>
         </label>

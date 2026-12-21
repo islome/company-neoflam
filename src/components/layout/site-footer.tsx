@@ -8,6 +8,7 @@ import {
   Phone,
   TelegramLogo,
 } from "@phosphor-icons/react/dist/ssr";
+import Link from "next/link";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
 import { neoflamUzPage, site } from "@/config/site";
@@ -31,11 +32,17 @@ export function SiteFooter({ t, lang }: { t: T; lang: Locale }) {
     { page: "blog", label: t.blog },
     { page: "partners", label: t.partners },
   ] as const;
+  const help = [
+    { href: `/${lang}/delivery`, label: t.delivery },
+    { href: `/${lang}/returns`, label: t.returns },
+    { href: `/${lang}/warranty`, label: t.warranty },
+    { href: `/${lang}/stores`, label: t.stores },
+  ];
   const legal = [
-    { page: "privacy", label: t.privacy },
-    { page: "terms", label: t.terms },
-    { page: "dataPolicy", label: t.dataPolicy },
-  ] as const;
+    { href: `/${lang}/privacy`, label: t.privacy },
+    { href: `/${lang}/terms`, label: t.terms },
+    { href: `/${lang}/data-policy`, label: t.dataPolicy },
+  ];
 
   return (
     <footer className="bg-brand text-white">
@@ -72,15 +79,34 @@ export function SiteFooter({ t, lang }: { t: T; lang: Locale }) {
                 <MapPin weight="fill" className="mt-0.5 size-4 shrink-0" aria-hidden />
                 {t.address}
               </a>
-              <span className="pl-6 text-white/70">{t.hours}</span>
             </address>
           </div>
+
+          <nav aria-labelledby="footer-help">
+            <h2 id="footer-help" className="caption-3 text-white/70">
+              {t.help}
+            </h2>
+            <ul className="body-6 mt-4 flex flex-col gap-3">
+              {help.map(({ href, label }) => (
+                <li key={href}>
+                  <Link href={href} className={link}>
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
 
           <nav aria-labelledby="footer-company">
             <h2 id="footer-company" className="caption-3 text-white/70">
               {t.company}
             </h2>
             <ul className="body-6 mt-4 flex flex-col gap-3">
+              <li>
+                <Link href={`/${lang}/about`} className={link}>
+                  {t.about}
+                </Link>
+              </li>
               {company.map(({ page, label }) => (
                 <li key={page}>
                   <a href={neoflamUz(lang, page)} target="_blank" rel="noopener noreferrer" className={`${link} inline-flex items-center gap-1`}>
@@ -119,11 +145,11 @@ export function SiteFooter({ t, lang }: { t: T; lang: Locale }) {
             <p>{t.distributor}</p>
           </div>
           <ul className="flex flex-wrap gap-x-6 gap-y-2">
-            {legal.map(({ page, label }) => (
-              <li key={page}>
-                <a href={neoflamUz(lang, page)} target="_blank" rel="noopener noreferrer" className={`${link} hover:text-white`}>
+            {legal.map(({ href, label }) => (
+              <li key={href}>
+                <Link href={href} className={`${link} hover:text-white`}>
                   {label}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>

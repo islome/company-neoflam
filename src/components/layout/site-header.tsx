@@ -74,7 +74,7 @@ export function SiteHeader({ lang, nav, a11y, shop, mini }: Props) {
   const onStoresPage = pathname.endsWith("/stores");
   const onOffersPage = /^\/(uz|ru|en)\/offers(\/|$)/.test(pathname);
   // Product pages keep only their filter bar pinned, so the header scrolls away with the page.
-  const inFlow = /^\/(uz|ru|en)\/(products|collections|offers|bag|checkout|favorites|account|stores)(\/|$)/.test(pathname);
+  const inFlow = /^\/(uz|ru|en)\/(products|collections|offers|bag|checkout|favorites|account|stores|data-policy|privacy|terms|delivery|returns|warranty|about)(\/|$)/.test(pathname);
   const isCurrent = (id: string) =>
     onProductsPage
       ? id === "products"

@@ -123,12 +123,6 @@ export const site = {
       certificates: "certificates",
       blog: "blog",
       partners: "partners",
-      privacy: "privacy",
-      terms: "terms",
-      dataPolicy: "data-policy",
-      delivery: "delivery",
-      returns: "return",
-      warranty: "warranty",
     },
   },
 } as const;

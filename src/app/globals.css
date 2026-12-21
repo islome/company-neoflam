@@ -51,6 +51,14 @@
   --heading-weight: 600;
 }
 
+/* Hero heading on light pages: left to right #000000 → #666666, on the text only (landing-page-design B5) */
+@utility hero-gradient {
+  background-image: linear-gradient(to right, #000000, #666666);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 /* Named text styles (landing-page-design B1) */
 @utility heading-1 {
   font-size: var(--text-6xl);
