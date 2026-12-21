@@ -14,7 +14,7 @@ import { amountDue, expireAwaitingOrders, receiptLines, setOrderPayment, type Pa
  *
  * Settings, in .env.local and Vercel (Payme stays off until PAYME_MERCHANT_ID and the key in use are set):
  *   PAYME_MERCHANT_ID  the cashbox (kassa) ID from the Payme Business cabinet
- *   PAYME_TEST_KEY     the cashbox's TEST_KEY, used while PAYME_TEST=1 (sandbox: test.paycom.uz)
+ *   PAYME_TEST_KEY     the cashbox's TEST_KEY, used while PAYME_TEST=1 (sandbox: test.paycom.uz, the checkout link also goes there)
  *   PAYME_KEY          the cashbox's live key, used once PAYME_TEST is removed
  *   PAYME_TEST         1 = sandbox (default while testing), empty = live payments
  */
@@ -41,7 +41,8 @@ export function paymeCheckoutUrl(order: { number: number; total_uzs: number; del
     `l=${lang}`,
     `c=${site.url}/${lang}/payment/${order.number}`,
   ].join(";");
-  const base = isTest() ? "https://checkout.test.paycom.uz" : "https://checkout.paycom.uz";
+  // Sandbox checks go to test.paycom.uz (Payme's docs); checkout.test.paycom.uz doesn't know new cashboxes.
+  const base = isTest() ? "https://test.paycom.uz" : "https://checkout.paycom.uz";
   return `${base}/${Buffer.from(params).toString("base64")}`;
 }
 
