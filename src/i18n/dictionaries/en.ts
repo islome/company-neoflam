@@ -24,13 +24,13 @@ const en: Dictionary = {
   },
   hero: {
     eyebrow: "Neoflam Uzbekistan · Official branch",
-    titleLines: ["Healthy kitchen,", "happy life"],
+    titleLines: ["Even your mother-in-law", "will approve."],
     subtitle:
-      "Pots and pans without harmful substances, made from natural materials. Cook healthy, beautiful meals every day.",
-    cta: "Our products",
+      "Plov won’t stick, pots won’t darken. Now it all comes down to your skill.",
+    cta: "Find your pot",
     proof: "FIKA Objet Comfort · 2025 German Design Award winner",
     /** Word inside titleLines shown in bold brand red. */
-    accent: "happy",
+    accent: "approve",
     /** Alt text for each hero slide, in slide order. */
     imageAlts: [
       "FIKA set: stockpot, grill pan and deep frying pan",

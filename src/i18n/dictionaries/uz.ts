@@ -22,13 +22,13 @@ const uz = {
   },
   hero: {
     eyebrow: "Neoflam O‘zbekiston · Rasmiy filial",
-    titleLines: ["Sog‘lom oshxona,", "baxtli hayot"],
+    titleLines: ["Qaynonangiz ham", "maqtaydi."],
     subtitle:
-      "Zararli moddalarsiz qozon va tovalar, tabiiy materiallardan yasalgan. Har kungi taomni sog‘lom va chiroyli tayyorlang.",
-    cta: "Mahsulotlarimiz",
+      "Osh tagiga olmaydi, qozon qorayib ketmaydi. Endi gap faqat sizning mahoratingizda.",
+    cta: "Qozon tanlash",
     proof: "FIKA Objet Comfort · 2025 German Design Award g‘olibi",
     /** Word inside titleLines shown in bold brand red. */
-    accent: "baxtli",
+    accent: "maqtaydi",
     /** Alt text for each hero slide, in slide order. */
     imageAlts: [
       "FIKA qozon, grill tova va chuqur tova to‘plami",

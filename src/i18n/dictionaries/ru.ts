@@ -24,13 +24,13 @@ const ru: Dictionary = {
   },
   hero: {
     eyebrow: "Neoflam Узбекистан · Официальный филиал",
-    titleLines: ["Здоровая кухня,", "счастливая жизнь"],
+    titleLines: ["Даже свекровь", "похвалит."],
     subtitle:
-      "Кастрюли и сковороды без вредных веществ, из натуральных материалов. Готовьте каждый день полезно и красиво.",
-    cta: "Наша продукция",
+      "Плов не пригорает, казан не темнеет. Теперь всё зависит только от вашего мастерства.",
+    cta: "Выбрать посуду",
     proof: "FIKA Objet Comfort · победитель German Design Award 2025",
     /** Word inside titleLines shown in bold brand red. */
-    accent: "счастливая",
+    accent: "похвалит",
     /** Alt text for each hero slide, in slide order. */
     imageAlts: [
       "Набор FIKA: кастрюля, сковорода-гриль и глубокая сковорода",

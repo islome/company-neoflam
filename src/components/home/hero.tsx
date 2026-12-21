@@ -146,7 +146,7 @@ export function Hero({ hero, videoUrl, lang }: Props) {
 
           <motion.div {...rise(0.4)} className="mt-8 flex flex-col gap-6 sm:flex-row sm:items-center">
             <Link
-              href={`/${lang}/products`}
+              href={`/${lang}/products?category=cookware`}
               className="button-md group inline-flex shrink-0 items-center justify-center gap-2 rounded-full whitespace-nowrap bg-brand px-6 py-3 text-white shadow-[0_8px_24px_rgba(199,23,33,0.28)] transition-[background-color,transform] duration-300 hover:bg-brand-deep active:scale-[0.98]"
             >
               {hero.cta}
