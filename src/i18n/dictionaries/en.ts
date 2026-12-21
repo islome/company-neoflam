@@ -36,6 +36,8 @@ const en: Dictionary = {
       "FIKA set: stockpot, grill pan and deep frying pan",
       "FIKA set: two stockpots, a saucepan, frying pans and a square egg pan",
       "FIKA set: wok, stockpot, saucepan, square egg pan and grill pan",
+      "FIKA set: frying pans, a casserole and a saucepan",
+      "FIKA saucepan with lid",
       "Pink Neoflam pots and pans set",
     ],
     showSlide: "Show photo {n}",

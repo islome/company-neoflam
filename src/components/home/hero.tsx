@@ -19,6 +19,8 @@ const SLIDES = [
   { src: "/images/hero/fika-set.webp", width: 1086, height: 1448, bg: "#efe9e2" },
   { src: "/images/hero/fika-set-7.jpg", width: 1086, height: 1448, bg: "#efe9e2" },
   { src: "/images/hero/fika-set-5.webp", width: 1086, height: 1448, bg: "#efe9e2" },
+  { src: "/images/hero/fika-set-family.jpg", width: 2071, height: 1423, bg: "#ffffff" },
+  { src: "/images/hero/fika-saucepan-lid.jpg", width: 1206, height: 752, bg: "#ffffff" },
   { src: "/images/hero/pink-set.webp", width: 1180, height: 1333, bg: "#fefefe" },
 ] as const;
 
@@ -93,6 +95,8 @@ export function Hero({ hero, videoUrl, lang }: Props) {
                       loading="eager"
                       fetchPriority={i === 0 ? "high" : undefined}
                       sizes="(min-width: 640px) 460px, 100vw"
+                      // Product photos: sent at the higher quality allowed in next.config.ts, not the default 75.
+                      quality={90}
                       // Feather the edges so the photo melts into the matching section background.
                       className="hero-photo-fade size-full object-contain"
                     />

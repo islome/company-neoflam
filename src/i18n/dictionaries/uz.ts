@@ -34,6 +34,8 @@ const uz = {
       "FIKA qozon, grill tova va chuqur tova to‘plami",
       "FIKA to‘plami: ikki qozon, kichik kastryula, tovalar va kvadrat tova",
       "FIKA to‘plami: chuqur tova, qozon, kichik kastryula, kvadrat va grill tovalar",
+      "FIKA to‘plami: tovalar, qozon va kichik kastryula",
+      "Qopqoqli FIKA kichik kastryulasi",
       "Pushti rangli Neoflam qozon va tovalar to‘plami",
     ],
     showSlide: "{n}-rasmni ko‘rsatish",
