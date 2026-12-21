@@ -1,7 +1,7 @@
 /**
  * "About the brand" page. Facts as published on neoflam.uz/{uz,ru,en}/about (December 2026),
  * reworded only where the copy rules ask (no hyphens). Photos are neoflam.uz's own
- * (public/images/about).
+ * (public/images/about); the hero photo was supplied by the branch.
  */
 import type { Locale } from "@/i18n/config";
 
@@ -26,7 +26,7 @@ export const about: Record<Locale, AboutPage> = {
     title: "Pishirish san’ati, 1990 yildan beri",
     intro:
       "Neoflam Janubiy Koreyada tashkil etilgan va 15 yildan ortiq vaqt ichida dunyodagi eng taniqli keramika idishlar brendlaridan biriga aylandi. Brend 60 dan ortiq mamlakatlarda taqdim etilgan va dizayn uchun xalqaro mukofotlarni qo‘lga kiritgan.",
-    heroAlt: "Yorug‘ oshxonada Neoflam idishlari",
+    heroAlt: "Stol ustida pushti Neoflam tovalari va induksion plita",
     story: [
       "Har bir Neoflam to‘plami brendning o‘z dizayn studiyalarida yaratiladi. Biz koreys ishlab chiqarish sifatini, minimalizm estetikasini va uyda har kuni pishiradiganlar uchun sog‘liq g‘amxo‘rligini birlashtiramiz.",
       "O‘zbekistonda Neoflam rasmiy ravishda Veltrix Global kompaniyasi tomonidan taqdim etilgan. Bu original mahsulot, ishlab chiqaruvchi kafolati va butun mamlakat bo‘ylab xizmatni anglatadi.",
@@ -66,7 +66,7 @@ export const about: Record<Locale, AboutPage> = {
     title: "Искусство готовить, с 1990 года",
     intro:
       "Neoflam основан в Южной Корее и за более чем 15 лет стал одним из узнаваемых брендов керамической посуды в мире. Бренд представлен в более чем 60 странах и получил международные премии за дизайн.",
-    heroAlt: "Посуда Neoflam на светлой кухне",
+    heroAlt: "Розовые сковороды Neoflam и индукционная плита на столе",
     story: [
       "Каждая коллекция Neoflam создаётся в собственных студиях дизайна бренда. Мы соединяем корейское качество производства, эстетику минимализма и заботу о здоровье для тех, кто готовит дома каждый день.",
       "В Узбекистане Neoflam официально представлен компанией Veltrix Global. Это означает оригинальную продукцию, гарантию производителя и сервис на территории всей страны.",
@@ -106,7 +106,7 @@ export const about: Record<Locale, AboutPage> = {
     title: "The art of cooking, since 1990",
     intro:
       "Neoflam was founded in South Korea and, over more than 15 years, has become one of the recognizable ceramic cookware brands in the world. The brand is present in more than 60 countries and has received international design awards.",
-    heroAlt: "Neoflam cookware in a bright kitchen",
+    heroAlt: "Pink Neoflam frying pans and an induction hob on a table",
     story: [
       "Every Neoflam collection is created in the brand's own design studios. We combine Korean manufacturing quality, the aesthetics of minimalism and care for health for those who cook at home every day.",
       "In Uzbekistan, Neoflam is officially represented by Veltrix Global. This means original products, a manufacturer's warranty and service throughout the country.",

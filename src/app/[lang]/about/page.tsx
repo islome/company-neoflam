@@ -7,7 +7,7 @@ import { hasLocale } from "@/i18n/config";
 import { about, type ValueKey } from "@/data/help/about";
 import { Reveal } from "@/components/ui/reveal";
 import { TaglineReveal } from "@/components/home/tagline-reveal";
-import heroPhoto from "../../../../public/images/about/about-hero.png";
+import heroPhoto from "../../../../public/images/about/about-hero.jpg";
 import madePhoto from "../../../../public/images/about/about-production.png";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/about">): Promise<Metadata> {
@@ -50,7 +50,7 @@ export default async function AboutPage({ params }: PageProps<"/[lang]/about">) 
               preload
               placeholder="blur"
               sizes="(max-width: 1024px) 100vw, 640px"
-              className="object-cover object-[88%_center]"
+              className="object-cover object-[60%_center]"
             />
           </div>
         </div>
