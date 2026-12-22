@@ -295,6 +295,34 @@
   }
 }
 
+/* Frost on product photos, in winter only: `data-winter` is set by components/layout/snowfall.tsx.
+   Photos are frozen over; hovering a card melts the ice from the middle outwards, then it slowly freezes again.
+   Only where a mouse can hover: phones show normal cards and don't download the ice. */
+@property --nf-ice {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: -22%;
+}
+.nf-frost {
+  display: none;
+}
+@media (hover: hover) {
+  [data-winter] .nf-frost {
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: url("/images/winter/frost.webp") center / 100% 100%;
+    /* Clear up to --nf-ice from the middle, iced beyond it: -22% is all ice, 100% is none. */
+    mask-image: radial-gradient(circle farthest-corner, transparent var(--nf-ice), #000 calc(var(--nf-ice) + 22%));
+    transition: --nf-ice 1.8s ease-in-out 0.15s; /* freezing again */
+  }
+  [data-winter] :is(a:hover, a:focus-visible) .nf-frost {
+    --nf-ice: 100%;
+    transition: --nf-ice 0.9s cubic-bezier(0.33, 0, 0.3, 1); /* melting */
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

@@ -87,6 +87,8 @@ export function ProductCard({
               />
             </span>
           )}
+          {/* Winter only: ice over the photo that melts on hover (globals.css). */}
+          <span aria-hidden className="nf-frost" />
           <OfferBadge product={product} t={t} lang={lang} />
           {product.inStock === false && (
             <span className="caption-3 absolute right-3 bottom-3 rounded-full bg-ink/80 px-2.5 py-1 text-white">{t.soldOut}</span>

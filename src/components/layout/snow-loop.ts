@@ -1,5 +1,5 @@
 const MIN_GAP = 12; // ms: 120 Hz screens draw every second frame, snow does not need more
-const SLOW_GAP = 30; // ms between frames that counts as slow (under about 33 per second)
+const SLOW_GAP = 40; // ms per frame on average that counts as slow (under 25 per second; some devices cap at 30, which is fine)
 const CHECK = 2000; // ms watched before deciding that the device is struggling
 
 /**
@@ -13,7 +13,6 @@ export function createSnowLoop(draw: (dt: number) => boolean | void, onSlow: () 
   let previous = 0; // last screen frame, drawn or not
   let frames = 0;
   let watched = 0;
-  let slow = 0;
 
   const tick = (now: number) => {
     frame = requestAnimationFrame(tick);
@@ -23,11 +22,10 @@ export function createSnowLoop(draw: (dt: number) => boolean | void, onSlow: () 
     if (gap < 250) {
       frames++;
       watched += gap;
-      if (gap > SLOW_GAP) slow++;
     }
     if (watched >= CHECK) {
-      const struggling = slow > frames * 0.6;
-      frames = slow = watched = 0;
+      const struggling = watched / frames > SLOW_GAP;
+      frames = watched = 0;
       if (struggling) onSlow();
       if (!frame) return; // onSlow paused the loop
     }
@@ -46,7 +44,7 @@ export function createSnowLoop(draw: (dt: number) => boolean | void, onSlow: () 
     play() {
       if (frame) return;
       last = previous = performance.now();
-      frames = slow = watched = 0;
+      frames = watched = 0;
       frame = requestAnimationFrame(tick);
     },
     pause,
