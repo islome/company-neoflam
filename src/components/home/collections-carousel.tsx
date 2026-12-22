@@ -9,6 +9,7 @@ import { formatPrice } from "@/lib/catalog/format-price";
 import { countLabel } from "@/lib/catalog/collection-label";
 import { ProductImage } from "@/components/ui/product-image";
 import { Reveal } from "@/components/ui/reveal";
+import { TitleSnow } from "@/components/layout/title-snow";
 import { CarouselArrows } from "@/components/ui/carousel-arrows";
 import { useLoopCarousel } from "@/components/ui/use-loop-carousel";
 
@@ -54,8 +55,9 @@ export function CollectionsCarousel({
           ) : (
             <div className="max-w-[560px]">
               <p className="caption-3 text-brand">{t.eyebrow}</p>
-              <h2 id={titleId} className="heading-3 md:heading-2 mt-4 text-ink">
+              <h2 id={titleId} className="heading-3 md:heading-2 relative mt-4 text-ink">
                 {t.title}
+                <TitleSnow />
               </h2>
               <p className="body-3 mt-6 text-ink/80">{t.subtitle}</p>
             </div>

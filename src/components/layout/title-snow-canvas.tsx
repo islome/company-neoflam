@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { createSnowLoop } from "./snow-loop";
 
 const SKY = 64; // px above the title where flakes appear
 const SIDE = 8; // px of spare room left and right
@@ -14,13 +15,11 @@ type Line = { top: Float32Array; snow: Float32Array; max: Float32Array };
 type Flake = { line: Line; column: number; y: number; speed: number; size: number; phase: number };
 
 /** Reads the top edge of every letter by drawing the heading's text, line by line, on a hidden canvas. */
-function readLines(heading: HTMLElement, width: number, height: number): Line[] {
+function readLines(heading: HTMLElement, width: number): Line[] {
   const box = heading.getBoundingClientRect();
   const zoom = box.width / heading.offsetWidth || 1; // the heading may be scaled by a transform
   const rows = new Map<number, { char: string; x: number; y: number; font: string }[]>();
   const canvas = document.createElement("canvas");
-  canvas.width = width * RES;
-  canvas.height = height * RES;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return [];
   let fontSize = 0;
@@ -48,19 +47,24 @@ function readLines(heading: HTMLElement, width: number, height: number): Line[] 
     }
   }
 
+  // Only as tall as one line of text: reading pixels back is slow, so there should be few of them.
+  const above = Math.ceil(fontSize * 1.2);
+  canvas.width = width * RES;
+  canvas.height = Math.ceil(fontSize * 1.5) * RES;
   ctx.scale(RES, RES);
   return [...rows.values()].map((chars) => {
-    ctx.clearRect(0, 0, width, height);
+    const offset = Math.round(chars[0].y) - above;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
     for (const { char, x, y, font } of chars) {
       ctx.font = font;
-      ctx.fillText(char, x, y);
+      ctx.fillText(char, x, y - offset);
     }
     const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const top = new Float32Array(canvas.width).fill(NaN);
     for (let col = 0; col < canvas.width; col++) {
       for (let y = 0; y < canvas.height; y++) {
         if (data[(y * canvas.width + col) * 4 + 3] > 128) {
-          top[col] = y / RES;
+          top[col] = y / RES + offset;
           break;
         }
       }
@@ -132,7 +136,10 @@ function drawSnow(ctx: CanvasRenderingContext2D, { top, snow }: Line) {
   }
 }
 
-/** Lets it snow on the heading until its letters are covered, then stops working. Returns a cleanup function. */
+/**
+ * Lets it snow on the heading until its letters are covered, then stops working. It also waits while the heading is
+ * off screen. Returns a cleanup function.
+ */
 function snowOn(heading: HTMLElement, canvas: HTMLCanvasElement) {
   const width = heading.offsetWidth + SIDE * 2;
   const height = heading.offsetHeight + SKY;
@@ -144,7 +151,7 @@ function snowOn(heading: HTMLElement, canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return () => {};
 
-  const lines = readLines(heading, width, height);
+  const lines = readLines(heading, width);
   // Every place that can still take snow; flakes aim for these.
   const openSpots = () =>
     lines.flatMap((line) => {
@@ -163,13 +170,8 @@ function snowOn(heading: HTMLElement, canvas: HTMLCanvasElement) {
   const total = spots.length;
   let flakes: Flake[] = [];
   let due = 0;
-  let last = performance.now();
-  let frame = 0;
 
-  const tick = (now: number) => {
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now;
-
+  const draw = (dt: number) => {
     // Fewer flakes as the letters fill up.
     for (due += dt * perSecond * Math.max(0.3, spots.length / total); due >= 1 && spots.length > enough; due--) {
       const spot = spots[Math.floor(Math.random() * spots.length)];
@@ -206,10 +208,25 @@ function snowOn(heading: HTMLElement, canvas: HTMLCanvasElement) {
     }
     ctx.globalAlpha = 1;
 
-    if (spots.length > enough || flakes.length) frame = requestAnimationFrame(tick);
+    return spots.length > enough || flakes.length > 0;
   };
-  frame = requestAnimationFrame(tick);
-  return () => cancelAnimationFrame(frame);
+
+  // Slow device: skip the falling and show the finished snow.
+  const loop = createSnowLoop(draw, () => {
+    for (const { snow, max } of lines) max.forEach((depth, column) => (snow[column] = depth * 0.9));
+    flakes = [];
+    spots = [];
+  });
+  const seen = new IntersectionObserver((entries) => {
+    const entry = entries[entries.length - 1]; // the newest
+    if (entry.isIntersecting && (spots.length > enough || flakes.length)) loop.play();
+    else loop.pause();
+  });
+  seen.observe(heading);
+  return () => {
+    seen.disconnect();
+    loop.pause();
+  };
 }
 
 /** Browser only: loaded by title-snow.tsx when it is snowing. */
@@ -222,15 +239,18 @@ export default function TitleSnowCanvas() {
     if (!canvas || !heading) return;
     let stop = () => {};
     let timer: ReturnType<typeof setTimeout>;
-    let cancelled = false;
+    let run = 0; // only the newest start counts
 
     const restart = (delay: number) => {
+      const current = ++run;
       stop();
       clearTimeout(timer);
       canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
       timer = setTimeout(async () => {
         await document.fonts.ready;
-        if (!cancelled) stop = snowOn(heading, canvas);
+        // The first time a font is drawn on a canvas takes a moment, so that waits until the browser has time.
+        if ("requestIdleCallback" in window) await new Promise((ready) => requestIdleCallback(ready, { timeout: 3000 }));
+        if (current === run) stop = snowOn(heading, canvas);
       }, delay);
     };
 
@@ -248,7 +268,7 @@ export default function TitleSnowCanvas() {
     restart(START_DELAY);
 
     return () => {
-      cancelled = true;
+      run++;
       clearTimeout(timer);
       stop();
       resized.disconnect();

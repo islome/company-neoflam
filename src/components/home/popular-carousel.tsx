@@ -7,6 +7,7 @@ import type { Dictionary } from "@/i18n/dictionaries/uz";
 import type { Product } from "@/data/catalog";
 import { ProductCard } from "@/components/catalog/product-card";
 import { Reveal } from "@/components/ui/reveal";
+import { TitleSnow } from "@/components/layout/title-snow";
 import { CarouselArrows } from "@/components/ui/carousel-arrows";
 import { useLoopCarousel } from "@/components/ui/use-loop-carousel";
 
@@ -34,8 +35,9 @@ export function PopularCarousel({
         <Reveal className="flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-[560px]">
             <p className="caption-3 text-brand">{t.eyebrow}</p>
-            <h2 id="popular-title" className="heading-3 md:heading-2 mt-4 text-ink">
+            <h2 id="popular-title" className="heading-3 md:heading-2 relative mt-4 text-ink">
               {t.title}
+              <TitleSnow />
             </h2>
             <p className="body-3 mt-6 text-ink/80">{t.subtitle}</p>
           </div>

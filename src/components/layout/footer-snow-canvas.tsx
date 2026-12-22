@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { createSnowLoop } from "./snow-loop";
 import { PLOW, drawPlow } from "./snow-plow";
 import { drawCrystal, drawDot } from "./snow-shapes";
 
@@ -49,7 +50,7 @@ function createSnow(canvas: HTMLCanvasElement, width: number, height: number) {
     image: images[Math.floor(Math.random() * images.length)],
   });
   const count = Math.round(Math.min(80, Math.max(24, width / 18)));
-  const flakes = Array.from({ length: count }, () => newFlake(between(-height * 0.3, height * 0.8)));
+  let flakes = Array.from({ length: count }, () => newFlake(between(-height * 0.3, height * 0.8)));
   let pieces: Piece[] = [];
 
   const surface = (x: number) => height - drift[Math.min(drift.length - 1, Math.max(0, Math.round(x / STEP)))];
@@ -124,11 +125,7 @@ function createSnow(canvas: HTMLCanvasElement, width: number, height: number) {
     }
   };
 
-  let last = 0;
-  let frame = 0;
-  const tick = (now: number) => {
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now;
+  const draw = (dt: number) => {
     time += dt;
     drivePlow(dt);
     ctx.setTransform(density, 0, 0, density, 0, 0);
@@ -181,17 +178,26 @@ function createSnow(canvas: HTMLCanvasElement, width: number, height: number) {
     ctx.lineTo(width, height);
     ctx.closePath();
     ctx.fill();
-
-    frame = requestAnimationFrame(tick);
   };
+
+  // Slow device: first half the flakes, then no snow at all.
+  let lighter = false;
+  let stopped = false;
+  const loop = createSnowLoop(draw, () => {
+    if (lighter) {
+      stopped = true;
+      loop.pause();
+      ctx.clearRect(0, 0, width, height);
+    }
+    lighter = true;
+    flakes = flakes.slice(0, Math.ceil(flakes.length / 2));
+  });
 
   return {
     play() {
-      cancelAnimationFrame(frame);
-      last = performance.now();
-      frame = requestAnimationFrame(tick);
+      if (!stopped) loop.play();
     },
-    pause: () => cancelAnimationFrame(frame),
+    pause: loop.pause,
   };
 }
 
@@ -215,7 +221,8 @@ export default function FooterSnowCanvas() {
       if (visible) snow?.play();
     });
     // Runs only while the footer is on screen.
-    const seen = new IntersectionObserver(([entry]) => {
+    const seen = new IntersectionObserver((entries) => {
+      const entry = entries[entries.length - 1]; // the newest
       visible = entry.isIntersecting;
       if (visible) snow?.play();
       else snow?.pause();
