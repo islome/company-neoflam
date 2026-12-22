@@ -189,7 +189,7 @@ export function CatalogView({
                     animate={{ opacity: 1 }}
                     transition={{ duration: 0.25, ease: EASE }}
                   >
-                    <ProductCard product={p} t={t} lang={lang} preload={i < 3} />
+                    <ProductCard product={p} t={t} lang={lang} preload={i < 3} frozen={false} />
                   </motion.li>
                 );
                 return showPromo && i === 6 ? [<Promo key="promo" t={t} lang={lang} />, card] : [card];
