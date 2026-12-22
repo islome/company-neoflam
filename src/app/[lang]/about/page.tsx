@@ -9,6 +9,7 @@ import { Reveal } from "@/components/ui/reveal";
 import { TaglineReveal } from "@/components/home/tagline-reveal";
 import heroPhoto from "../../../../public/images/about/about-hero.jpg";
 import madePhoto from "../../../../public/images/about/about-production.png";
+import { TitleSnow } from "@/components/layout/title-snow";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/about">): Promise<Metadata> {
   const { lang } = await params;
@@ -37,8 +38,9 @@ export default async function AboutPage({ params }: PageProps<"/[lang]/about">) 
         <div className="grid overflow-hidden rounded-3xl bg-[#ece4df] lg:grid-cols-2">
           <div className="p-6 sm:p-12 lg:py-24">
             <p className="caption-3 text-ink-soft uppercase">{page.eyebrow}</p>
-            <h1 id="about-title" className="heading-3 lg:heading-2 hero-gradient mt-3 max-w-[680px] pb-1">
+            <h1 id="about-title" className="heading-3 lg:heading-2 hero-gradient relative mt-3 max-w-[680px] pb-1">
               {page.title}
+              <TitleSnow />
             </h1>
             <p className="body-3 mt-6 max-w-[680px] text-ink-soft">{page.intro}</p>
           </div>

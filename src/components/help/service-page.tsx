@@ -5,6 +5,7 @@ import type { Locale } from "@/i18n/config";
 import { site } from "@/config/site";
 import { Reveal } from "@/components/ui/reveal";
 import { STORE_COUNT, type ServicePage as Page } from "@/data/help/service";
+import { TitleSnow } from "@/components/layout/title-snow";
 
 /**
  * Delivery, returns and warranty. Built on the landing-page-design rules: named text styles,
@@ -15,7 +16,10 @@ export function ServicePage({ page, lang, storeCount }: { page: Page; lang: Loca
   return (
     <main id="main" className="mx-auto max-w-screen-xl px-4 pt-10 pb-24 sm:px-6 lg:px-12">
       <header className="max-w-[680px]">
-        <h1 className="heading-3 md:heading-2 hero-gradient pb-1">{page.title}</h1>
+        <h1 className="heading-3 md:heading-2 hero-gradient relative pb-1">
+          {page.title}
+          <TitleSnow />
+        </h1>
         <p className="body-3 mt-4 text-ink-soft">{page.intro}</p>
       </header>
 

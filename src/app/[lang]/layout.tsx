@@ -8,6 +8,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { BagToast } from "@/components/shop/bag-toast";
 import { HomeScroll } from "@/components/layout/home-scroll";
+import { SeasonalSnow } from "@/components/layout/snowfall";
 import { HOME_SCROLL_SCRIPT } from "@/components/layout/home-scroll-script";
 import { FirstLoadScript } from "@/components/layout/first-load-script";
 import "../globals.css";
@@ -79,6 +80,7 @@ export default async function RootLayout({
       </head>
       <body className="min-h-svh">
         <HomeScroll />
+        <SeasonalSnow />
         <a
           href="#main"
           className="button-sm sr-only z-[70] rounded-full bg-ink px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-4 focus:left-4"

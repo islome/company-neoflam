@@ -9,6 +9,7 @@ import { ProductCard } from "@/components/catalog/product-card";
 import { OfferFeature } from "@/components/offers/offer-feature";
 import { GiftCard, offerUntil } from "@/components/offers/offer-bits";
 import { Reveal } from "@/components/ui/reveal";
+import { TitleSnow } from "@/components/layout/title-snow";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/offers">): Promise<Metadata> {
   const { lang } = await params;
@@ -35,7 +36,10 @@ export default async function OffersPage({ params }: PageProps<"/[lang]/offers">
   return (
     <main id="main" className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
       <Reveal className="pt-8 pb-12 lg:pt-12">
-        <h1 className="heading-3 md:heading-2 text-ink">{t.title}</h1>
+        <h1 className="heading-3 md:heading-2 relative text-ink">
+          {t.title}
+          <TitleSnow />
+        </h1>
         <p className="body-3 mt-4 text-ink-soft">{t.description}</p>
       </Reveal>
 

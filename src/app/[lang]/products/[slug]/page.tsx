@@ -17,6 +17,7 @@ import { SetCard, SetPieces, setPieces, setsContaining } from "@/components/prod
 import { FeatureStory } from "@/components/product/feature-story";
 import { CaretDown } from "@phosphor-icons/react/dist/ssr";
 import { sizeLabel } from "@/lib/catalog/variant-label";
+import { TitleSnow } from "@/components/layout/title-snow";
 
 /**
  * Cache Components needs at least one slug at build time. When Supabase has no active products or is not
@@ -141,8 +142,9 @@ async function ProductDetail({ params }: { params: PageProps<"/[lang]/products/[
                 {catalog.categories[product.category]}
               </Link>
             </nav>
-            <h1 id="product-title" className="heading-4 mt-1 text-ink">
+            <h1 id="product-title" className="heading-4 relative mt-1 text-ink">
               {product.name}
+              <TitleSnow />
             </h1>
             <p className="title-1 mt-3 text-ink">
               <OfferPrice product={product} t={catalog} />

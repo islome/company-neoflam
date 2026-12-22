@@ -7,6 +7,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { ArrowRight, Trophy } from "@phosphor-icons/react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
+import { TitleSnow } from "@/components/layout/title-snow";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const SLIDE_MS = 5000;
@@ -18,7 +19,6 @@ const SLIDE_MS = 5000;
 const SLIDES = [
   { src: "/images/hero/fika-set.webp", width: 1086, height: 1448, bg: "#efe9e2" },
   { src: "/images/hero/fika-set-7.jpg", width: 1086, height: 1448, bg: "#efe9e2" },
-  { src: "/images/hero/fika-set-5.webp", width: 1086, height: 1448, bg: "#efe9e2" },
   { src: "/images/hero/fika-set-family.jpg", width: 2071, height: 1423, bg: "#ffffff" },
   { src: "/images/hero/fika-saucepan-lid.jpg", width: 1206, height: 752, bg: "#ffffff" },
   { src: "/images/hero/pink-set.webp", width: 1180, height: 1333, bg: "#fefefe" },
@@ -47,9 +47,15 @@ export function Hero({ hero, videoUrl, lang }: Props) {
   return (
     <section
       aria-labelledby="hero-title"
-      style={videoUrl ? undefined : { backgroundColor: SLIDES[active].bg }}
-      className="relative overflow-hidden bg-linen pt-32 pb-16 transition-[background-color] duration-1000 md:pt-40 md:pb-24"
+      className="relative overflow-hidden pt-32 pb-16 md:pt-40 md:pb-24"
     >
+      {/* The background is its own layer, below the seasonal snow (-z-10, layout/snow-canvas.tsx), so the snow
+          shows in the hero too. Keep the section free of z-index or isolate, which would cover the snow. */}
+      <div
+        aria-hidden
+        style={videoUrl ? undefined : { backgroundColor: SLIDES[active].bg }}
+        className="absolute inset-0 -z-20 bg-linen transition-[background-color] duration-1000"
+      />
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
         <div>
           <motion.div
@@ -136,13 +142,14 @@ export function Hero({ hero, videoUrl, lang }: Props) {
 
           <h1
             id="hero-title"
-            className="heading-3 sm:heading-2 lg:heading-1 mt-6 max-w-[680px] text-ink"
+            className="heading-3 sm:heading-2 lg:heading-1 relative mt-6 max-w-[680px] text-ink"
           >
             {hero.titleLines.map((line, i) => (
               <motion.span key={line} {...rise(0.08 + i * 0.08)} className="block">
                 <Accented line={line} accent={hero.accent} />
               </motion.span>
             ))}
+            <TitleSnow />
           </h1>
 
           <motion.p {...rise(0.3)} className="body-3 mt-6 max-w-[680px] text-ink/80 sm:title-2 sm:font-normal">

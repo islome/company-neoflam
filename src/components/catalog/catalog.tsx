@@ -25,6 +25,7 @@ import {
 import { FilterGroups } from "./filter-groups";
 import { ProductCard } from "./product-card";
 import promoImage from "../../../public/images/products/pans-flatlay-square.jpg";
+import { TitleSnow } from "@/components/layout/title-snow";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -112,9 +113,10 @@ export function CatalogView({
         }`}
       >
         <h1
-          className={`heading-5 origin-left text-ink transition-transform duration-500 ${stuck ? "scale-[0.85]" : ""}`}
+          className={`heading-5 relative origin-left text-ink transition-transform duration-500 ${stuck ? "scale-[0.85]" : ""}`}
         >
           {heading} <span className="text-ink-soft">({visible.length})</span>
+          <TitleSnow />
         </h1>
 
         <div className="hidden items-center gap-6 lg:flex">

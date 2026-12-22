@@ -13,6 +13,7 @@ import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
 import { neoflamUzPage, site } from "@/config/site";
 import { Logo } from "./logo";
+import { FooterSnow } from "./snowfall";
 
 type T = Dictionary["footer"];
 
@@ -45,7 +46,8 @@ export function SiteFooter({ t, lang }: { t: T; lang: Locale }) {
   ];
 
   return (
-    <footer className="bg-brand text-white">
+    <footer className="relative isolate overflow-hidden bg-brand text-white">
+      <FooterSnow />
       <div className="mx-auto max-w-[1392px] px-4 py-16 sm:px-8">
         <div className="flex items-center justify-between gap-6">
           <Logo className="h-6 w-auto text-white" />

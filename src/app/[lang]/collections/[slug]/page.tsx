@@ -11,6 +11,7 @@ import { ProductCard } from "@/components/catalog/product-card";
 import { countLabel } from "@/lib/catalog/collection-label";
 import { Reveal } from "@/components/ui/reveal";
 import { CollectionsCarousel } from "@/components/home/collections-carousel";
+import { TitleSnow } from "@/components/layout/title-snow";
 
 /** Cache Components needs one slug at build time; with no collections this placeholder 404s (see products/[slug]). */
 const PLACEHOLDER_SLUG = "__placeholder__";
@@ -68,7 +69,10 @@ async function Collection({ params }: { params: PageProps<"/[lang]/collections/[
           {t.all}
         </Link>
         <p className="caption-3 mt-8 text-brand">{t.pageEyebrow}</p>
-        <h1 className="heading-3 md:heading-2 mt-4 text-ink">{collection.name}</h1>
+        <h1 className="heading-3 md:heading-2 relative mt-4 text-ink">
+          {collection.name}
+          <TitleSnow />
+        </h1>
         <p className="body-3 mt-4 text-ink-soft">
           {countLabel(collection.count, t)}
           {collection.fromPrice !== null && (

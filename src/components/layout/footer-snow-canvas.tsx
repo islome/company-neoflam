@@ -1,0 +1,234 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { PLOW, drawPlow } from "./snow-plow";
+import { drawCrystal, drawDot } from "./snow-shapes";
+
+const STEP = 4; // px between the points that make up the snowdrift
+const BUMP = { radius: 48, height: 4 }; // px of snow one flake adds
+const GRAVITY = 220; // px per second squared, for flying pieces of snow
+const CLEARED = 2; // px of snow the machine leaves behind
+const FIRST_TRIP = 2.5; // seconds until the machine first shows up
+const REST = 5; // least seconds between two trips
+
+type Flake = { x: number; y: number; size: number; speed: number; wind: number; angle: number; spin: number; alpha: number; image: HTMLCanvasElement };
+type Piece = { x: number; y: number; vx: number; vy: number; size: number; life: number; fade: number };
+/** The snow-clearing machine: `x` is its middle, `way` is 1 (to the right) or -1 (to the left). */
+type Trip = { x: number; way: 1 | -1; distance: number };
+
+const between = (min: number, max: number) => min + Math.random() * (max - min);
+
+/** Runs the snow, and the machine that clears it, in a box of this size. `play` and `pause` keep the snowdrift as it is. */
+function createSnow(canvas: HTMLCanvasElement, width: number, height: number) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  const density = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(width * density);
+  canvas.height = Math.round(height * density);
+
+  const crystal = drawCrystal("#ffffff");
+  const images = [crystal, crystal, drawDot("#ffffff")];
+
+  // The drift's final shape: low waves that stay inside the footer's bottom padding.
+  const seed = Math.random() * 10;
+  const max = Float32Array.from({ length: Math.ceil(width / STEP) + 1 }, (_, i) => {
+    const x = i * STEP;
+    return 22 + 9 * Math.sin(x / 95 + seed) + 5 * Math.sin(x / 41 + seed * 2);
+  });
+  const drift = max.map((m) => m * 0.6); // some snow is already there, so the machine has work to do
+
+  const newFlake = (y: number): Flake => ({
+    x: between(0, width),
+    y,
+    size: between(10, 22),
+    speed: between(40, 95),
+    wind: between(-14, 20),
+    angle: between(0, Math.PI * 2),
+    spin: between(-0.6, 0.6),
+    alpha: between(0.3, 0.65), // see-through, so the white links stay easy to read
+    image: images[Math.floor(Math.random() * images.length)],
+  });
+  const count = Math.round(Math.min(80, Math.max(24, width / 18)));
+  const flakes = Array.from({ length: count }, () => newFlake(between(-height * 0.3, height * 0.8)));
+  let pieces: Piece[] = [];
+
+  const surface = (x: number) => height - drift[Math.min(drift.length - 1, Math.max(0, Math.round(x / STEP)))];
+
+  /** The flake breaks into small pieces and the drift under it grows. */
+  const collapse = ({ x, size }: Flake) => {
+    const y = surface(x);
+    for (let i = 0; i < 5; i++) {
+      pieces.push({ x, y, vx: between(-45, 45), vy: between(-75, -25), size: between(0.08, 0.14) * size, life: 1, fade: 1.4 });
+    }
+    const reach = BUMP.radius / STEP;
+    const center = Math.round(x / STEP);
+    for (let i = Math.max(0, center - reach); i <= Math.min(drift.length - 1, center + reach); i++) {
+      const bump = BUMP.height * (0.5 + 0.5 * Math.cos(((i - center) / reach) * Math.PI));
+      drift[i] = Math.min(max[i], drift[i] + bump);
+    }
+  };
+
+  // The machine crosses the footer, waits for new snow to pile up, then comes back the other way.
+  const scale = width < 768 ? 0.85 : 1;
+  const plowSpeed = Math.max(40, width / 15);
+  let trip: Trip | null = null;
+  let nextWay: Trip["way"] = 1;
+  let rest = FIRST_TRIP;
+  let time = 0;
+  let spray = 0;
+
+  const drivePlow = (dt: number) => {
+    if (!trip) {
+      rest -= dt;
+      const deepEnough = drift.reduce((a, b) => a + b, 0) >= max.reduce((a, b) => a + b, 0) * 0.55;
+      if (rest > 0 || !deepEnough) return;
+      const start = PLOW.front * scale;
+      trip = { x: nextWay === 1 ? -start : width + start, way: nextWay, distance: 0 };
+    }
+    const { way } = trip;
+    const bladeBefore = trip.x + way * PLOW.front * scale;
+    trip.x += way * plowSpeed * dt;
+    trip.distance += plowSpeed * dt;
+    const blade = trip.x + way * PLOW.front * scale;
+
+    // Clear the snow the blade passed over in this frame.
+    let removed = 0;
+    const from = Math.max(0, Math.floor(Math.min(bladeBefore, blade) / STEP));
+    const to = Math.min(drift.length - 1, Math.ceil(Math.max(bladeBefore, blade) / STEP));
+    for (let i = from; i <= to; i++) {
+      if (way * (i * STEP - blade) > 0 || drift[i] <= CLEARED) continue;
+      removed += drift[i] - CLEARED;
+      drift[i] = CLEARED;
+    }
+
+    // ...and throw it out of the chute, ahead of the machine.
+    spray = Math.min(12, spray + removed * 0.35);
+    const out = Math.min(spray, 130 * dt);
+    spray -= out;
+    for (let i = 0; i < Math.floor(out + Math.random()); i++) {
+      pieces.push({
+        x: trip.x + way * PLOW.chute.x * scale,
+        y: height + PLOW.chute.y * scale,
+        vx: way * between(70, 170),
+        vy: between(-130, -60),
+        size: between(0.8, 2.6),
+        life: 1,
+        fade: 0.9,
+      });
+    }
+
+    if (way === 1 ? trip.x - PLOW.back * scale > width : trip.x + PLOW.back * scale < 0) {
+      trip = null;
+      nextWay = way === 1 ? -1 : 1;
+      rest = REST;
+    }
+  };
+
+  let last = 0;
+  let frame = 0;
+  const tick = (now: number) => {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    time += dt;
+    drivePlow(dt);
+    ctx.setTransform(density, 0, 0, density, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    flakes.forEach((flake, i) => {
+      flake.y += flake.speed * dt;
+      flake.x = (flake.x + flake.wind * dt + width) % width;
+      flake.angle += flake.spin * dt;
+      if (flake.y >= surface(flake.x)) {
+        collapse(flake);
+        flakes[i] = newFlake(-20);
+        return;
+      }
+      ctx.save();
+      ctx.globalAlpha = flake.alpha;
+      ctx.translate(flake.x, flake.y);
+      ctx.rotate(flake.angle);
+      ctx.drawImage(flake.image, -flake.size / 2, -flake.size / 2, flake.size, flake.size);
+      ctx.restore();
+    });
+
+    ctx.fillStyle = "#ffffff";
+    pieces = pieces.filter((piece) => {
+      piece.vy += GRAVITY * dt;
+      piece.x += piece.vx * dt;
+      piece.y += piece.vy * dt;
+      piece.life -= dt * piece.fade;
+      if (piece.life <= 0 || piece.y > surface(piece.x) + 2) return false;
+      ctx.globalAlpha = piece.life;
+      ctx.beginPath();
+      ctx.arc(piece.x, piece.y, piece.size, 0, Math.PI * 2);
+      ctx.fill();
+      return true;
+    });
+    ctx.globalAlpha = 1;
+
+    if (trip) {
+      ctx.save();
+      ctx.translate(trip.x, height - CLEARED);
+      ctx.scale(trip.way * scale, scale);
+      drawPlow(ctx, trip.distance / scale, time);
+      ctx.restore();
+    }
+
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.moveTo(0, height);
+    drift.forEach((snow, i) => ctx.lineTo(i * STEP, height - snow));
+    ctx.lineTo(width, height);
+    ctx.closePath();
+    ctx.fill();
+
+    frame = requestAnimationFrame(tick);
+  };
+
+  return {
+    play() {
+      cancelAnimationFrame(frame);
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    },
+    pause: () => cancelAnimationFrame(frame),
+  };
+}
+
+/** Browser only: loaded by snowfall.tsx when it is snowing. Fills the footer, behind its content. */
+export default function FooterSnowCanvas() {
+  const ref = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    let snow: ReturnType<typeof createSnow> = null;
+    let visible = false;
+    let size = "";
+
+    const resized = new ResizeObserver(() => {
+      const { offsetWidth: width, offsetHeight: height } = canvas;
+      if (!width || !height || size === `${width}x${height}`) return;
+      size = `${width}x${height}`;
+      snow?.pause();
+      snow = createSnow(canvas, width, height);
+      if (visible) snow?.play();
+    });
+    // Runs only while the footer is on screen.
+    const seen = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) snow?.play();
+      else snow?.pause();
+    });
+    resized.observe(canvas);
+    seen.observe(canvas);
+
+    return () => {
+      resized.disconnect();
+      seen.disconnect();
+      snow?.pause();
+    };
+  }, []);
+
+  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 -z-10 size-full" />;
+}
