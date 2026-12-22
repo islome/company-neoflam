@@ -9,6 +9,9 @@ const STEP = 4; // px between the points that make up the snowdrift
 const BUMP = { radius: 48, height: 4 }; // px of snow one flake adds
 const GRAVITY = 220; // px per second squared, for flying pieces of snow
 const CLEARED = 2; // px of snow the machine leaves behind
+const SHOVED = 0.45; // share of the snow the blade pushes ahead; the rest goes up the chute
+const STEEPEST = 3.3; // px of height per STEP that snow can hold before it slides (about 40 degrees)
+const HEAP = 40; // points ahead of the blade where the snow moves
 const FIRST_TRIP = 2.5; // seconds until the machine first shows up
 const REST = 5; // least seconds between two trips
 
@@ -65,7 +68,7 @@ function createSnow(canvas: HTMLCanvasElement, width: number, height: number) {
     const center = Math.round(x / STEP);
     for (let i = Math.max(0, center - reach); i <= Math.min(drift.length - 1, center + reach); i++) {
       const bump = BUMP.height * (0.5 + 0.5 * Math.cos(((i - center) / reach) * Math.PI));
-      drift[i] = Math.min(max[i], drift[i] + bump);
+      if (drift[i] < max[i]) drift[i] = Math.min(max[i], drift[i] + bump); // the machine's heap may be higher
     }
   };
 
@@ -77,6 +80,47 @@ function createSnow(canvas: HTMLCanvasElement, width: number, height: number) {
   let rest = FIRST_TRIP;
   let time = 0;
   let spray = 0;
+
+  /** The first point of the snowdrift ahead of the blade. */
+  const firstAhead = ({ x, way }: Trip) => {
+    const blade = (x + way * PLOW.front * scale) / STEP;
+    return way === 1 ? Math.floor(blade) + 1 : Math.ceil(blade) - 1;
+  };
+
+  /** The blade pushes snow into a heap ahead of it, which slides when it gets too steep. Returns what the chute takes. */
+  const pushSnow = (removed: number, first: number, way: Trip["way"]) => {
+    // Lands in random spots, so the heap is lumpy. What is pushed past the edge of the footer is gone.
+    for (let lump = 0; lump < 6; lump++) {
+      const spot = first + way * Math.floor(between(2, 13));
+      for (const [i, share] of [[spot - 1, 0.25], [spot, 0.5], [spot + 1, 0.25]]) {
+        if (i >= 0 && i < drift.length) drift[i] += ((removed * SHOVED) / 6) * share;
+      }
+    }
+    let taken = removed * (1 - SHOVED);
+    for (let ahead = 0; ahead < HEAP; ahead++) {
+      const i = first + way * ahead;
+      if (i < 0 || i >= drift.length) break;
+      // The machine eats the snow right at the blade, so the heap leans back towards it.
+      const highest = PLOW.blade * scale + ahead * STEEPEST;
+      if (drift[i] > highest) {
+        taken += drift[i] - highest;
+        drift[i] = highest;
+      }
+    }
+    for (let pass = 0; pass < 3; pass++) {
+      for (let ahead = 0; ahead < HEAP; ahead++) {
+        const near = first + way * ahead;
+        const far = near + way;
+        if (Math.min(near, far) < 0 || Math.max(near, far) >= drift.length) break;
+        const step = drift[near] - drift[far];
+        const slide = (Math.abs(step) - STEEPEST) / 2;
+        if (slide <= 0) continue;
+        drift[near] -= Math.sign(step) * slide;
+        drift[far] += Math.sign(step) * slide;
+      }
+    }
+    return taken;
+  };
 
   const drivePlow = (dt: number) => {
     if (!trip) {
@@ -98,12 +142,29 @@ function createSnow(canvas: HTMLCanvasElement, width: number, height: number) {
     const to = Math.min(drift.length - 1, Math.ceil(Math.max(bladeBefore, blade) / STEP));
     for (let i = from; i <= to; i++) {
       if (way * (i * STEP - blade) > 0 || drift[i] <= CLEARED) continue;
-      removed += drift[i] - CLEARED;
-      drift[i] = CLEARED;
+      const left = CLEARED + Math.random() * 1.5; // never perfectly clean
+      removed += Math.max(0, drift[i] - left);
+      drift[i] = Math.min(drift[i], left);
+    }
+    const first = firstAhead(trip);
+    const taken = pushSnow(removed, first, way);
+
+    // Crumbs roll down the front of the heap.
+    const crumbs = first + way * Math.floor(between(4, 14));
+    if (drift[crumbs] > 12 && Math.random() < dt * 22) {
+      pieces.push({
+        x: crumbs * STEP,
+        y: height - drift[crumbs] - 1,
+        vx: way * (plowSpeed + between(10, 60)),
+        vy: between(-55, -15),
+        size: between(1, 2.8),
+        life: 1,
+        fade: 0.7,
+      });
     }
 
     // ...and throw it out of the chute, ahead of the machine.
-    spray = Math.min(12, spray + removed * 0.35);
+    spray = Math.min(12, spray + taken * 0.5);
     const out = Math.min(spray, 130 * dt);
     spray -= out;
     for (let i = 0; i < Math.floor(out + Math.random()); i++) {
@@ -123,6 +184,42 @@ function createSnow(canvas: HTMLCanvasElement, width: number, height: number) {
       nextWay = way === 1 ? -1 : 1;
       rest = REST;
     }
+  };
+
+  /** Snow that lies against the curved blade, up to the first point of the drift. */
+  const drawBladeSnow = (current: Trip) => {
+    const { way } = current;
+    const first = firstAhead(current);
+    const snow = drift[first] ?? 0;
+    if (snow <= CLEARED) return;
+    const tip = current.x + way * PLOW.front * scale;
+    const top = Math.min(snow, PLOW.blade * scale);
+    ctx.beginPath();
+    ctx.moveTo(tip, height);
+    ctx.quadraticCurveTo(tip - way * 11 * scale, height - top * 0.4, tip - way * 8 * scale, height - top);
+    ctx.lineTo(first * STEP, height - snow);
+    ctx.lineTo(first * STEP, height);
+    ctx.fill();
+  };
+
+  /** Pale clods that turn over inside the heap: plain white would look like it stands still. */
+  const drawClods = (current: Trip) => {
+    const { way } = current;
+    const tip = current.x + way * PLOW.front * scale;
+    ctx.fillStyle = "#c3d6e8";
+    for (let i = 0; i < 14; i++) {
+      const turn = (i / 14 + time * 0.55) % 1; // up along the blade, over the top and down the front
+      const x = tip + way * (turn * 46 + (i % 3) * 3) * scale;
+      const snow = height - surface(x);
+      if (x < 0 || x > width || snow < 9) continue;
+      const size = 1.2 + (i % 4) * 0.5;
+      const y = height - Math.min(snow - size - 1.5, snow * (0.25 + 0.65 * Math.sin(turn * Math.PI)));
+      ctx.globalAlpha = Math.sin(turn * Math.PI) * 0.6;
+      ctx.beginPath();
+      ctx.ellipse(x, y, size * 1.4, size, turn * 5 * way, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   };
 
   const draw = (dt: number) => {
@@ -178,6 +275,10 @@ function createSnow(canvas: HTMLCanvasElement, width: number, height: number) {
     ctx.lineTo(width, height);
     ctx.closePath();
     ctx.fill();
+    if (trip) {
+      drawBladeSnow(trip);
+      drawClods(trip);
+    }
   };
 
   // Slow device: first half the flakes, then no snow at all.

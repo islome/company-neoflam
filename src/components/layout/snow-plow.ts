@@ -1,6 +1,7 @@
 /** The snow blower that clears the footer, drawn facing right. The origin is on the ground, in its middle. */
 export const PLOW = {
   front: 42, // px from the middle to the blade
+  blade: 21, // px of snow the blade can hold
   back: 40, // px from the middle to the rear
   chute: { x: 25, y: -43 }, // where the snow flies out
 };
