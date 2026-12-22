@@ -9,6 +9,7 @@ import { formatPrice } from "@/lib/catalog/format-price";
 import { deviceId } from "@/lib/shop-store";
 import { paymentResult, type PaymentResult } from "@/app/[lang]/account/actions";
 import { PayOnline } from "@/components/account/pay-online";
+import { Fireworks } from "./fireworks";
 
 /** Payme usually confirms before the customer is back; give it up to ~15 seconds before saying it didn't go through. */
 const WAIT_MS = 15_000;
@@ -111,6 +112,7 @@ export function PaymentResultView({ number, lang, t, account, catalog }: Props) 
   if (result.state === "paid") {
     return (
       <div>
+        <Fireworks order={result.number} />
         <CheckCircle weight="fill" className="mx-auto size-16 text-open" aria-hidden />
         {title(t.paidTitle)}
         {orderLine}

@@ -30,6 +30,7 @@ import { SelectField, TextField } from "./fields";
 import { DistrictField } from "./district-field";
 import { AddressDialog, addressLines } from "./address-dialog";
 import { PaymentForm, PaymentSummary } from "./payment-step";
+import { Fireworks } from "./fireworks";
 import { StepHeader } from "./step-header";
 import { PickupStores } from "./pickup-stores";
 import { DeliverySummary, ReviewStep } from "./review-step";
@@ -99,6 +100,8 @@ function OrderPlaced({ placed, lang, t }: { placed: Placed; lang: Locale; t: Dic
   }, [placed.payUrl]);
   return (
     <div className="mx-auto max-w-xl px-4 pt-16 pb-24 text-center sm:px-6">
+      {/* Paying online: the fireworks wait for the payment result page. */}
+      {!placed.payUrl && <Fireworks order={placed.number} />}
       <CheckCircle weight="fill" className="mx-auto size-16 text-open" aria-hidden />
       <h1 id="co-placed-title" tabIndex={-1} className="heading-4 mt-6 text-ink outline-none">
         {placed.payUrl ? t.place.payTitle : t.place.doneTitle}

@@ -10,6 +10,7 @@ import type { Dictionary } from "@/i18n/dictionaries/uz";
 import { useShop } from "@/lib/shop-store";
 import { Logo } from "./logo";
 import { MiniBar } from "./mini-bar";
+import { SantaHat } from "./santa-hat";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -111,8 +112,9 @@ export function SiteHeader({ lang, nav, a11y, shop, mini }: Props) {
           aria-label="Main"
           className="flex w-full max-w-5xl items-center gap-4 rounded-full border border-white/40 bg-white/70 py-2 pr-2 pl-4 shadow-[0_8px_32px_rgba(20,20,20,0.08)] backdrop-blur-xl"
         >
-          <Link href={`/${lang}`} aria-label="Neoflam" className="shrink-0 rounded-full">
+          <Link href={`/${lang}`} aria-label="Neoflam" className="group relative shrink-0 rounded-full">
             <Logo className="h-4 w-auto text-brand" />
+            <SantaHat />
           </Link>
 
           <ul className="mx-auto hidden items-center gap-1 md:flex">

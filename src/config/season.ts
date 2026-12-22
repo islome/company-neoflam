@@ -8,3 +8,13 @@ export const snow = {
   /** Pages without snow (path after the language): order forms and the staff studio stay calm. */
   hiddenOn: ["checkout", "payment", "studio"],
 };
+
+/**
+ * New Year extras: a Santa hat on the header logo and fireworks after an order. Both dates are included (month, day),
+ * and the period may run over the end of the year. Set `enabled` to false to switch them off early.
+ */
+export const newYear = {
+  enabled: true,
+  from: [12, 1],
+  to: [1, 14],
+};
