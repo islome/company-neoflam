@@ -14,6 +14,14 @@ const en: Dictionary = {
     play: "Play video",
     closeVideo: "Close video",
   },
+  offline: {
+    title: "No connection",
+    body: "You’re offline. Check your connection and the page will come back on its own.",
+    waiting: "Waiting to reconnect",
+    retry: "Try again",
+    checking: "Checking…",
+    restored: "Back online",
+  },
   nav: {
     products: "Products",
     popular: "Popular",

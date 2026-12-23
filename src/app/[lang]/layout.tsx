@@ -11,6 +11,7 @@ import { HomeScroll } from "@/components/layout/home-scroll";
 import { SeasonalSnow } from "@/components/layout/snowfall";
 import { HOME_SCROLL_SCRIPT } from "@/components/layout/home-scroll-script";
 import { FirstLoadScript } from "@/components/layout/first-load-script";
+import { OfflineScreen } from "@/components/layout/offline-screen";
 import "../globals.css";
 
 const manrope = Manrope({
@@ -90,6 +91,7 @@ export default async function RootLayout({
         <span id="top" aria-hidden className="block h-px" />
         <SiteHeader lang={lang} nav={dict.nav} a11y={dict.a11y} shop={dict.shop} mini={dict.mini} />
         <BagToast lang={lang} t={dict.shop} />
+        <OfflineScreen t={dict.offline} />
         {children}
         <SiteFooter t={dict.footer} lang={lang} />
       </body>

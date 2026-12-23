@@ -12,6 +12,14 @@ const uz = {
     play: "Videoni ijro etish",
     closeVideo: "Videoni yopish",
   },
+  offline: {
+    title: "Aloqa yo‘q",
+    body: "Internet uzilib qoldi. Ulanishni tekshiring, sahifa o‘zi qaytib keladi.",
+    waiting: "Qayta ulanishni kutyapmiz",
+    retry: "Qayta urinish",
+    checking: "Tekshirilmoqda…",
+    restored: "Aloqa tiklandi",
+  },
   nav: {
     products: "Mahsulotlar",
     popular: "Ommabop",
