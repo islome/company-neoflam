@@ -13,15 +13,15 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 const SLIDE_MS = 5000;
 
 /**
- * Hero photos, shown in order. `bg` is sampled from each photo's backdrop; the
- * section fades to it so every photo blends into the page with no visible box.
+ * Hero photos, shown in order: products cut out of their background and trimmed to their edges, so the section
+ * colour and the falling snow show around them. New photos need a transparent background too.
  */
 const SLIDES = [
-  { src: "/images/hero/fika-set.webp", width: 1086, height: 1448, bg: "#efe9e2" },
-  { src: "/images/hero/fika-set-7.jpg", width: 1086, height: 1448, bg: "#efe9e2" },
-  { src: "/images/hero/fika-set-family.jpg", width: 2071, height: 1423, bg: "#ffffff" },
-  { src: "/images/hero/fika-saucepan-lid.jpg", width: 1206, height: 752, bg: "#ffffff" },
-  { src: "/images/hero/pink-set.webp", width: 1180, height: 1333, bg: "#fefefe" },
+  { src: "/images/hero/fika-set-cutout.webp", width: 1026, height: 765 },
+  { src: "/images/hero/fika-set-7-cutout.webp", width: 1040, height: 823 },
+  { src: "/images/hero/fika-set-family-cutout.webp", width: 1883, height: 1121 },
+  { src: "/images/hero/fika-saucepan-lid-cutout.webp", width: 1058, height: 603 },
+  { src: "/images/hero/pink-set-cutout.webp", width: 1088, height: 646 },
 ] as const;
 
 type Props = { hero: Dictionary["hero"]; videoUrl: string | null; lang: Locale };
@@ -53,8 +53,7 @@ export function Hero({ hero, videoUrl, lang }: Props) {
           shows in the hero too. Keep the section free of z-index or isolate, which would cover the snow. */}
       <div
         aria-hidden
-        style={videoUrl ? undefined : { backgroundColor: SLIDES[active].bg }}
-        className="absolute inset-0 -z-20 bg-linen transition-[background-color] duration-1000"
+        className="absolute inset-0 -z-20 bg-linen"
       />
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
         <div>
@@ -103,8 +102,8 @@ export function Hero({ hero, videoUrl, lang }: Props) {
                       sizes="(min-width: 640px) 460px, 100vw"
                       // Product photos: sent at the higher quality allowed in next.config.ts, not the default 75.
                       quality={90}
-                      // Feather the edges so the photo melts into the matching section background.
-                      className="hero-photo-fade size-full object-contain"
+                      // A soft shadow under the products, so they don't look pasted on.
+                      className="size-full object-contain drop-shadow-[0_18px_18px_rgba(70,52,34,0.22)]"
                     />
                   </motion.div>
                 );

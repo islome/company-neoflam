@@ -29,17 +29,6 @@
   --default-transition-duration: 300ms;
 }
 
-/* Hero photo: fade every edge to transparent so the photo's slightly darker
-   right-hand vignette melts into the matching bg-linen section. */
-@layer components {
-  .hero-photo-fade {
-    mask-image:
-      linear-gradient(to right, transparent, #000 4%, #000 92%, transparent),
-      linear-gradient(to bottom, transparent, #000 5%, #000 90%, transparent);
-    mask-composite: intersect;
-  }
-}
-
 /* Titles use Changa One (regular, its only weight). It has no Cyrillic letters, so Russian pages keep
    Manrope semibold for the whole title instead of mixing two fonts inside one heading. */
 :root {
