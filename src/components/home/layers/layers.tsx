@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScro
 import { ArrowDown, ArrowRight } from "@phosphor-icons/react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
+import { quietMoment } from "@/lib/quiet-moment";
 import type { Anchors, LayersScene, PartId } from "./layers-scene";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -23,6 +24,8 @@ const WIDE_QUERY = "(min-width: 768px)";
 /** Callout card width (px) and the gap its leader line bends in before reaching it. */
 const CALLOUT_W = 264;
 const ELBOW = 28;
+/** Time (ms) the rest of the page gets before the 3D scene starts loading. */
+const LOAD_AFTER = 2500;
 
 type Props = { t: Dictionary["layers"]; lang: Locale };
 
@@ -95,24 +98,35 @@ export function Layers({ t, lang }: Props) {
     path.setAttribute("d", `M${x + 14} ${y} L${left - ELBOW} ${y} L${left - 8} ${cy}`);
   }
 
-  // Load three.js and build the scene once the section is about one screen away.
+  // Loading three.js and building the scene each freeze the page for a moment, so both wait until the visitor is not
+  // scrolling, starting a few seconds after the page opened. When the section comes close first, they wait no longer.
   useEffect(() => {
     if (webgl !== true || !section.current) return;
     let cancelled = false;
-    const io = new IntersectionObserver(
-      async ([entry]) => {
-        if (!entry.isIntersecting || scene.current) return;
-        io.disconnect();
-        const { createLayersScene } = await import("./layers-scene");
-        if (cancelled || !canvas.current) return;
-        scene.current = createLayersScene(canvas.current, placeMarkers);
-        applyFrame();
-        const p = still ? STILL_PROGRESS : progress.current;
-        scene.current.setProgress(p, still ? null : partFor(stepFor(p)));
-      },
-      { rootMargin: "100% 0px" },
-    );
-    io.observe(section.current);
+    const close = new AbortController();
+    const near = new IntersectionObserver(([entry]) => entry.isIntersecting && close.abort(), { rootMargin: "50% 0px" });
+    near.observe(section.current);
+
+    const build = async () => {
+      await quietMoment(close.signal);
+      if (cancelled) return;
+      const { createLayersScene } = await import("./layers-scene");
+      await quietMoment(close.signal);
+      if (cancelled || !canvas.current) return;
+      scene.current = createLayersScene(canvas.current, placeMarkers);
+      applyFrame();
+      const p = still ? STILL_PROGRESS : progress.current;
+      scene.current.setProgress(p, still ? null : partFor(stepFor(p)));
+    };
+    // The hero and its photos go first.
+    const start = () => {
+      clearTimeout(timer);
+      close.signal.removeEventListener("abort", start);
+      void build();
+    };
+    const timer = setTimeout(start, LOAD_AFTER);
+    close.signal.addEventListener("abort", start);
+
     // Wide screens give the pot the whole stage, shifted right to leave room for its callout.
     const wide = window.matchMedia(WIDE_QUERY);
     function applyFrame() {
@@ -123,7 +137,10 @@ export function Layers({ t, lang }: Props) {
     return () => {
       cancelled = true;
       wide.removeEventListener("change", applyFrame);
-      io.disconnect();
+      clearTimeout(timer);
+      close.signal.removeEventListener("abort", start);
+      close.abort(); // lets a waiting build finish, which then sees `cancelled`
+      near.disconnect();
       scene.current?.dispose();
       scene.current = null;
     };

@@ -2,23 +2,28 @@
 
 import { useEffect, useRef } from "react";
 import { createSnowLoop } from "./snow-loop";
+import { createHeat, type WarmWord } from "./title-heat";
 
 const SKY = 64; // px above the title where flakes appear
 const SIDE = 8; // px of spare room left and right
 const RES = 2; // samples per CSS pixel when reading the letter shapes
 const START_DELAY = 1300; // ms: titles that animate in have settled by then
 const FILL_SECONDS = 14; // time until the letters are fully covered
+const WARMTH = 24; // px around a warm word where the snow gets thinner
 const BUMP = { radius: 7, height: 2.4 }; // px of snow one flake adds
 
 /** One line of text, by column: where the letters' top edge is, how much snow lies there, and the most it holds. */
-type Line = { top: Float32Array; snow: Float32Array; max: Float32Array };
+type Line = { top: Float32Array; snow: Float32Array; max: Float32Array; warm: WarmWord | null };
 type Flake = { line: Line; column: number; y: number; speed: number; size: number; phase: number };
 
-/** Reads the top edge of every letter by drawing the heading's text, line by line, on a hidden canvas. */
+/**
+ * Reads the top edge of every letter by drawing the heading's text, line by line, on a hidden canvas. Words inside an
+ * element with `data-warm` stay free of snow and give off heat.
+ */
 function readLines(heading: HTMLElement, width: number): Line[] {
   const box = heading.getBoundingClientRect();
   const zoom = box.width / heading.offsetWidth || 1; // the heading may be scaled by a transform
-  const rows = new Map<number, { char: string; x: number; y: number; font: string }[]>();
+  const rows = new Map<number, { char: string; x: number; y: number; width: number; font: string; warm: boolean }[]>();
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return [];
@@ -32,6 +37,7 @@ function readLines(heading: HTMLElement, width: number): Line[] {
     const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     fontSize = Math.max(fontSize, parseFloat(style.fontSize));
     ctx.font = font;
+    const warm = node.parentElement!.closest("[data-warm]") !== null;
     const text = node.textContent ?? "";
     for (let i = 0; i < text.length; i++) {
       if (!text[i].trim()) continue;
@@ -43,7 +49,8 @@ function readLines(heading: HTMLElement, width: number): Line[] {
       const row = Math.round(y / 8);
       const key = [row, row - 1, row + 1].find((k) => rows.has(k)) ?? row;
       if (!rows.has(key)) rows.set(key, []);
-      rows.get(key)!.push({ char: text[i], x: (rect.left - box.left) / zoom + SIDE, y, font });
+      const x = (rect.left - box.left) / zoom + SIDE;
+      rows.get(key)!.push({ char: text[i], x, y, width: rect.width / zoom, font, warm });
     }
   }
 
@@ -69,7 +76,18 @@ function readLines(heading: HTMLElement, width: number): Line[] {
         }
       }
     }
-    return { top, snow: new Float32Array(canvas.width), max: maxSnow(top, fontSize) };
+    const max = maxSnow(top, fontSize);
+    const hot = chars.filter((c) => c.warm);
+    if (!hot.length) return { top, snow: new Float32Array(canvas.width), max, warm: null };
+
+    const left = Math.min(...hot.map((c) => c.x));
+    const right = Math.max(...hot.map((c) => c.x + c.width));
+    for (let col = 0; col < max.length; col++) {
+      const distance = Math.max(left - col / RES, col / RES - right, 0);
+      max[col] *= Math.min(1, distance / WARMTH);
+    }
+    const warm = { left, right, fontSize, top: (x: number) => top[Math.round(x * RES)] };
+    return { top, snow: new Float32Array(canvas.width), max, warm };
   });
 }
 
@@ -137,8 +155,8 @@ function drawSnow(ctx: CanvasRenderingContext2D, { top, snow }: Line) {
 }
 
 /**
- * Lets it snow on the heading until its letters are covered, then stops working. It also waits while the heading is
- * off screen. Returns a cleanup function.
+ * Lets it snow on the heading until its letters are covered, then stops working, unless a warm word keeps giving off
+ * heat. It also waits while the heading is off screen. Returns a cleanup function.
  */
 function snowOn(heading: HTMLElement, canvas: HTMLCanvasElement) {
   const width = heading.offsetWidth + SIDE * 2;
@@ -167,7 +185,9 @@ function snowOn(heading: HTMLElement, canvas: HTMLCanvasElement) {
   let spots = openSpots();
   // The last few gaps stay open: otherwise the final flakes would all pour into the same spot.
   const enough = spots.length * 0.08;
-  const total = spots.length;
+  const total = spots.length || 1;
+  let heats = lines.flatMap(({ warm }) => (warm ? [createHeat(warm)] : []));
+  let settled: HTMLCanvasElement | null = null; // picture of the finished snow, so the heat does not redraw it every frame
   let flakes: Flake[] = [];
   let due = 0;
 
@@ -196,7 +216,18 @@ function snowOn(heading: HTMLElement, canvas: HTMLCanvasElement) {
 
     ctx.setTransform(density, 0, 0, density, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    for (const line of lines) drawSnow(ctx, line);
+    const falling = spots.length > enough || flakes.length > 0;
+    if (settled) ctx.drawImage(settled, 0, 0, width, height);
+    else {
+      for (const line of lines) drawSnow(ctx, line);
+      if (!falling && heats.length) {
+        settled = document.createElement("canvas");
+        settled.width = canvas.width;
+        settled.height = canvas.height;
+        settled.getContext("2d")?.drawImage(canvas, 0, 0);
+      }
+    }
+    for (const heat of heats) heat(ctx, dt);
     ctx.fillStyle = "#8fb8dc";
     for (const { line, column, y, size, phase } of flakes) {
       // Sways on the way down and steadies just before it lands.
@@ -208,18 +239,19 @@ function snowOn(heading: HTMLElement, canvas: HTMLCanvasElement) {
     }
     ctx.globalAlpha = 1;
 
-    return spots.length > enough || flakes.length > 0;
+    return falling || heats.length > 0;
   };
 
-  // Slow device: skip the falling and show the finished snow.
+  // Slow device: skip the falling and the heat, and show the finished snow.
   const loop = createSnowLoop(draw, () => {
     for (const { snow, max } of lines) max.forEach((depth, column) => (snow[column] = depth * 0.9));
     flakes = [];
     spots = [];
+    heats = [];
   });
   const seen = new IntersectionObserver((entries) => {
     const entry = entries[entries.length - 1]; // the newest
-    if (entry.isIntersecting && (spots.length > enough || flakes.length)) loop.play();
+    if (entry.isIntersecting && (spots.length > enough || flakes.length || heats.length)) loop.play();
     else loop.pause();
   });
   seen.observe(heading);

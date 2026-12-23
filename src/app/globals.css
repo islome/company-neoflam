@@ -29,6 +29,44 @@
   --default-transition-duration: 300ms;
 }
 
+/* Warm word in a snowy title (`data-warm` repeats the word): a hotter copy of the word and a glow fade in and out over
+   it. Only their opacity changes, which costs nothing while scrolling; moving the colours would redraw the title every
+   frame. `data-winter` is only set while it snows, and never for visitors who asked for less motion
+   (layout/snowfall.tsx). */
+[data-winter] [data-warm] {
+  position: relative;
+}
+[data-winter] [data-warm]::before,
+[data-winter] [data-warm]::after {
+  position: absolute;
+  pointer-events: none;
+  will-change: opacity;
+}
+[data-winter] [data-warm]::before {
+  content: "";
+  inset: -0.55em -0.7em -0.45em;
+  background: radial-gradient(closest-side, rgb(255 115 30 / 0.3), rgb(255 130 40 / 0.13) 55%, transparent);
+  animation: nf-warm 1.9s ease-in-out infinite alternate;
+  --rest: 0.6;
+}
+[data-winter] [data-warm]::after {
+  content: attr(data-warm) / ""; /* the empty text keeps screen readers from saying the word twice */
+  inset: 0;
+  display: grid; /* centred, so its letters lie exactly on the real ones whatever the line height */
+  align-content: center;
+  white-space: nowrap;
+  background: linear-gradient(to top, #d9301c 15%, #f0521a 75%);
+  background-clip: text;
+  color: transparent;
+  animation: nf-warm 2.6s ease-in-out infinite alternate;
+  --rest: 0.25;
+}
+@keyframes nf-warm {
+  from {
+    opacity: var(--rest);
+  }
+}
+
 /* Titles use Changa One (regular, its only weight). It has no Cyrillic letters, so Russian pages keep
    Manrope semibold for the whole title instead of mixing two fonts inside one heading. */
 :root {

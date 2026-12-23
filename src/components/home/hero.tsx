@@ -14,14 +14,15 @@ const SLIDE_MS = 5000;
 
 /**
  * Hero photos, shown in order: products cut out of their background and trimmed to their edges, so the section
- * colour and the falling snow show around them. New photos need a transparent background too.
+ * colour and the falling snow show around them. The soft shadow is part of the file (6% of the product's width is left
+ * free on both sides for it): a CSS shadow has to be worked out again while the slides move. New photos need the same.
  */
 const SLIDES = [
-  { src: "/images/hero/fika-set-cutout.webp", width: 1026, height: 765 },
-  { src: "/images/hero/fika-set-7-cutout.webp", width: 1040, height: 823 },
-  { src: "/images/hero/fika-set-family-cutout.webp", width: 1883, height: 1121 },
-  { src: "/images/hero/fika-saucepan-lid-cutout.webp", width: 1058, height: 603 },
-  { src: "/images/hero/pink-set-cutout.webp", width: 1088, height: 646 },
+  { src: "/images/hero/fika-set-soft-shadow.webp", width: 1150, height: 899 },
+  { src: "/images/hero/fika-set-7-soft-shadow.webp", width: 1164, height: 958 },
+  { src: "/images/hero/fika-set-family-soft-shadow.webp", width: 2109, height: 1366 },
+  { src: "/images/hero/fika-saucepan-lid-soft-shadow.webp", width: 1184, height: 740 },
+  { src: "/images/hero/pink-set-soft-shadow.webp", width: 1218, height: 788 },
 ] as const;
 
 type Props = { hero: Dictionary["hero"]; videoUrl: string | null; lang: Locale };
@@ -78,17 +79,13 @@ export function Hero({ hero, videoUrl, lang }: Props) {
                 // Right to left: the next photo waits on the right, the outgoing one leaves left.
                 const offset = i === active ? 0 : i === prev ? -1 : 1;
                 return (
-                  <motion.div
+                  // Plain CSS transitions: the browser runs them apart from the page's scripts, so they stay smooth.
+                  <div
                     key={slide.src}
                     aria-hidden={i !== active || undefined}
-                    initial={false}
-                    animate={{
-                      x: reduce ? 0 : `${offset * 40}%`,
-                      opacity: offset === 0 ? 1 : 0,
-                    }}
-                    transition={{ duration: 0.9, ease: EASE }}
+                    style={{ translate: `${offset * 40}% 0`, opacity: offset === 0 ? 1 : 0 }}
                     // Hidden slides wait 40% to the right, over the text column: never let them catch clicks.
-                    className="pointer-events-none absolute inset-0"
+                    className="pointer-events-none absolute inset-y-0 -inset-x-[6%] transition-[translate,opacity] duration-900 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[translate,opacity] motion-reduce:translate-none! motion-reduce:transition-opacity"
                   >
                     <Image
                       src={slide.src}
@@ -102,10 +99,9 @@ export function Hero({ hero, videoUrl, lang }: Props) {
                       sizes="(min-width: 640px) 460px, 100vw"
                       // Product photos: sent at the higher quality allowed in next.config.ts, not the default 75.
                       quality={90}
-                      // A soft shadow under the products, so they don't look pasted on.
-                      className="size-full object-contain drop-shadow-[0_18px_18px_rgba(70,52,34,0.22)]"
+                      className="size-full object-contain"
                     />
-                  </motion.div>
+                  </div>
                 );
               })
             )}
@@ -185,7 +181,10 @@ function Accented({ line, accent }: { line: string; accent: string }) {
   return (
     <>
       {line.slice(0, at)}
-      <strong className="[font-weight:inherit] text-brand">{accent}</strong>
+      {/* In winter this word is warm: snow melts above it (layout/title-heat.ts) and its red glows (globals.css). */}
+      <strong data-warm={accent} className="[font-weight:inherit] text-brand">
+        {accent}
+      </strong>
       {line.slice(at + accent.length)}
     </>
   );
