@@ -9,9 +9,9 @@ import type { Store } from "@/config/site";
 /** Lower case, without apostrophe variants, so "Toshkent", "toshkent" and "Samarqand" all match. */
 export const normalize = (s: string) => s.toLocaleLowerCase().replace(/[‘’ʻʼ'`]/g, "").trim();
 
-/** Every city spelling (uz, ru, en), the address and the store kind, so any language finds the store. */
-export const searchText = (s: Store, t: Dictionary["stores"]) =>
-  [...Object.values(s.city), s.address, s.kind ? t.kinds[s.kind] : ""].join(" ");
+/** Name, branch, address and city in every language, so any spelling finds the store. */
+export const searchText = (s: Store) =>
+  [s.name, ...Object.values(s.branch ?? {}), ...Object.values(s.address), ...Object.values(s.city)].join(" ");
 
 /** "10:00 – 20:00" → [600, 1200] minutes after midnight, or null if the format is different. */
 function parseHours(hours: string): [number, number] | null {

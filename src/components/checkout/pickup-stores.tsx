@@ -7,7 +7,7 @@ import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
 import type { Store } from "@/config/site";
 import { type Coords, distanceKm, formatKm } from "@/lib/geo";
-import { storeTitle } from "@/components/stores/store-locator";
+import { storeTitle } from "@/data/partners";
 import { normalize, openStatus, searchText, useTashkentMinutes } from "@/components/stores/store-hours";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -33,7 +33,7 @@ type Props = {
 
 /**
  * Pickup store chooser for checkout, without a map: the customer's location (when they allow it) sorts
- * the stores by distance and splits off the ones within 50 km. A search box filters by city or address.
+ * the stores by distance and splits off the ones within 50 km. A search box filters by name or address.
  */
 export function PickupStores({ stores, value, onChange, lang, t, storesT, error, locateNow }: Props) {
   // Rendered only in the browser (after the bag loads), so navigator is available here.
@@ -100,7 +100,7 @@ export function PickupStores({ stores, value, onChange, lang, t, storesT, error,
 
   const q = normalize(query);
   const rows = stores
-    .filter((s) => !q || normalize(searchText(s, storesT)).includes(q))
+    .filter((s) => !q || normalize(searchText(s)).includes(q))
     .map((s) => ({
       store: s,
       km:
@@ -232,7 +232,7 @@ export function PickupStores({ stores, value, onChange, lang, t, storesT, error,
               type="button"
               role="radio"
               aria-checked={shown.store.id === value}
-              aria-label={storeTitle(shown.store, lang, storesT)}
+              aria-label={storeTitle(shown.store, lang)}
               aria-describedby="co-store-card"
               onClick={() => onChange(shown.store.id)}
               initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
@@ -249,16 +249,20 @@ export function PickupStores({ stores, value, onChange, lang, t, storesT, error,
             >
               <span id="co-store-card" className="block">
                 <span className="flex items-baseline justify-between gap-4">
-                  <span className="title-3 font-bold text-ink">{storeTitle(shown.store, lang, storesT)}</span>
+                  <span className="title-3 font-bold text-ink">{storeTitle(shown.store, lang)}</span>
                   {shown.km !== null && (
                     <span className="title-3 shrink-0 font-bold text-ink">
                       {t.near.km.replace("{n}", formatKm(shown.km))}
                     </span>
                   )}
                 </span>
-                <span className="body-3 mt-1 block text-steel">{shown.store.address || storesT.noAddress}</span>
-                <span className="title-3 mt-4 block font-bold text-ink">{t.near.hours}</span>
-                <span className="body-3 mt-1 block text-steel">{shown.store.hours}</span>
+                <span className="body-3 mt-1 block text-steel">{shown.store.address[lang] || storesT.noAddress}</span>
+                {shown.store.hours && (
+                  <>
+                    <span className="title-3 mt-4 block font-bold text-ink">{t.near.hours}</span>
+                    <span className="body-3 mt-1 block text-steel">{shown.store.hours}</span>
+                  </>
+                )}
                 <span className="body-3 mt-1 block text-open">
                   {status && <span className={status.open ? "" : "text-steel"}>{status.label} · </span>}
                   {t.near.free}

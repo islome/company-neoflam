@@ -5,78 +5,20 @@
  */
 import type { Locale } from "@/i18n/config";
 
+/** A shop that sells Neoflam and hands out site orders. The list is in src/data/partners.ts. */
 export type Store = {
   id: string;
-  /** "main" and "regional" label the two Tashkent stores. */
-  kind: "main" | "regional" | null;
-  city: Record<Locale, string>;
   name: string;
-  address: string;
+  /** Branch name, for shops with more than one location. */
+  branch: Record<Locale, string> | null;
+  city: Record<Locale, string>;
+  address: Record<Locale, string>;
+  /** "10:00 – 20:00", or "" while unknown (then no hours are shown). */
   hours: string;
-  phone: string;
-  /** Google or Yandex Maps link. Leave null until the address is confirmed. */
-  mapUrl: string | null;
-  /**
-   * Map pin. Currently the city centre (approximate); replace with the exact
-   * store coordinates once confirmed. null hides the pin.
-   */
+  /** Exact map pin. null hides the pin. */
   lat: number | null;
   lng: number | null;
 };
-
-/** Fallback store list. Used when Supabase is not configured. */
-export const stores: Store[] = [
-  {
-    id: "tashkent-main",
-    kind: "main",
-    city: { uz: "Toshkent", ru: "Ташкент", en: "Tashkent" },
-    name: "Neoflam",
-    address: "Shayxontohur tumani, Amir Temur ko'chasi, 108-uy",
-    hours: "10:00 – 20:00",
-    phone: "{{+998 phone}}",
-    mapUrl: null,
-    // Approximate: Tashkent City area. Replace with the exact store location.
-    lat: 41.3138,
-    lng: 69.2486,
-  },
-  {
-    id: "tashkent-regional",
-    kind: "regional",
-    city: { uz: "Toshkent", ru: "Ташкент", en: "Tashkent" },
-    name: "Neoflam",
-    address: "Amir Temur ko'chasi, 108-uy, Shayxontohur tumani",
-    hours: "10:00 – 20:00",
-    phone: "{{+998 phone}}",
-    mapUrl: null,
-    // Approximate: Tashkent centre, placed apart from the main store. Replace with the exact store location.
-    lat: 41.3111,
-    lng: 69.2797,
-  },
-  {
-    id: "samarkand",
-    kind: null,
-    city: { uz: "Samarqand", ru: "Самарканд", en: "Samarkand" },
-    name: "Neoflam",
-    address: "Islom Karimov ko'chasi, 1-uy",
-    hours: "10:00 – 20:00",
-    phone: "{{+998 phone}}",
-    mapUrl: null,
-    lat: 39.6542,
-    lng: 66.9597,
-  },
-  {
-    id: "namangan",
-    kind: null,
-    city: { uz: "Namangan", ru: "Наманган", en: "Namangan" },
-    name: "Neoflam",
-    address: "Ohunboboyev ko'chasi, 5-uy",
-    hours: "10:00 – 20:00",
-    phone: "{{+998 phone}}",
-    mapUrl: null,
-    lat: 40.9983,
-    lng: 71.6726,
-  },
-];
 
 export const site = {
   name: "Neoflam Uzbekistan",

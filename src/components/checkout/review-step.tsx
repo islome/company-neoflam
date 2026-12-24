@@ -7,7 +7,7 @@ import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
 import type { Store } from "@/config/site";
 import { type Draft, formatPhone } from "@/lib/checkout-draft";
-import { storeTitle } from "@/components/stores/store-locator";
+import { storeTitle } from "@/data/partners";
 import { directionsLink } from "@/components/stores/store-links";
 import { openStatus, useTashkentMinutes } from "@/components/stores/store-hours";
 import { addressLines } from "./address-dialog";
@@ -46,9 +46,9 @@ export function DeliverySummary({
         <div className="body-6 mt-2 text-ink">
           {draft.method === "pickup" && store ? (
             <>
-              <p className="title-3">{storeTitle(store, lang, storesT)}</p>
-              <p className="text-ink-soft">{store.address || storesT.noAddress}</p>
-              <p className="text-ink-soft">{store.hours}</p>
+              <p className="title-3">{storeTitle(store, lang)}</p>
+              <p className="text-ink-soft">{store.address[lang] || storesT.noAddress}</p>
+              {store.hours && <p className="text-ink-soft">{store.hours}</p>}
             </>
           ) : (
             address.map((line, i) => (
@@ -142,7 +142,7 @@ export function ReviewStep({
           <div className="h-64 sm:h-80">
             {store.lat !== null && store.lng !== null ? (
               <StoreMap
-                pins={[{ id: store.id, lat: store.lat, lng: store.lng, label: storeTitle(store, lang, storesT) }]}
+                pins={[{ id: store.id, lat: store.lat, lng: store.lng, label: storeTitle(store, lang) }]}
                 selected={store.id}
                 onSelect={() => {}}
                 label={storesT.mapLabel}
@@ -236,23 +236,25 @@ function StoreDetails({
   return (
     <div className="flex flex-col gap-4 p-6 sm:flex-row sm:items-end sm:justify-between">
       <div className="body-6 text-steel">
-        <p className="title-2 text-ink">{storeTitle(store, lang, storesT)}</p>
+        <p className="title-2 text-ink">{storeTitle(store, lang)}</p>
         <p className="mt-1 flex items-start gap-2">
           <MapPin weight="duotone" className="mt-0.5 size-4 shrink-0" aria-hidden />
-          {store.address || storesT.noAddress}
+          {store.address[lang] || storesT.noAddress}
         </p>
-        <p className="mt-1 flex items-start gap-2">
-          <Clock weight="duotone" className="mt-0.5 size-4 shrink-0" aria-label={storesT.hours} />
-          <span>
-            {store.hours}
-            {status && (
-              <span className={status.open ? "text-open" : ""}>
-                {" · "}
-                {status.label}, {status.next.toLocaleLowerCase()}
-              </span>
-            )}
-          </span>
-        </p>
+        {store.hours && (
+          <p className="mt-1 flex items-start gap-2">
+            <Clock weight="duotone" className="mt-0.5 size-4 shrink-0" aria-label={storesT.hours} />
+            <span>
+              {store.hours}
+              {status && (
+                <span className={status.open ? "text-open" : ""}>
+                  {" · "}
+                  {status.label}, {status.next.toLocaleLowerCase()}
+                </span>
+              )}
+            </span>
+          </p>
+        )}
         <p className="mt-1 text-open">{t.near.free}</p>
       </div>
       {route && (

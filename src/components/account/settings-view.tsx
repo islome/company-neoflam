@@ -6,18 +6,17 @@ import { locales, localeLabels, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
 import type { Store } from "@/config/site";
 import { useShop } from "@/lib/shop-store";
-import { storeTitle } from "@/components/stores/store-locator";
+import { storeTitle } from "@/data/partners";
 
 type Props = {
   lang: Locale;
   stores: Store[];
   t: Dictionary["account"];
   shop: Dictionary["shop"];
-  storesT: Dictionary["stores"];
 };
 
 /** Settings tab: what is kept on this device (bag, pickup store) and the site language. */
-export function SettingsView({ lang, stores, t, shop, storesT }: Props) {
+export function SettingsView({ lang, stores, t, shop }: Props) {
   const { ready, bagCount, pickup } = useShop();
   const pickupStore = stores.find((s) => s.id === pickup) ?? null;
 
@@ -27,7 +26,7 @@ export function SettingsView({ lang, stores, t, shop, storesT }: Props) {
       href: `/${lang}/bag`,
       icon: Storefront,
       label: t.pickup,
-      value: ready ? (pickupStore ? storeTitle(pickupStore, lang, storesT) : t.none) : "",
+      value: ready ? (pickupStore ? storeTitle(pickupStore, lang) : t.none) : "",
     },
   ];
 

@@ -45,7 +45,7 @@ export const delivery: Record<Locale, ServicePage> = {
       },
       {
         title: "Olib ketish",
-        body: "Buyurtmani Toshkentdagi istalgan Neoflam firma do‘konidan bepul olib keting.",
+        body: "Buyurtmani Toshkentdagi istalgan hamkor do‘kondan bepul olib keting.",
         facts: [
           { label: "Narxi", value: "Bepul" },
           { label: "Tayyorlik", value: "2 soat ichida" },
@@ -82,7 +82,7 @@ export const delivery: Record<Locale, ServicePage> = {
       },
       {
         title: "Самовывоз",
-        body: "Заберите заказ из любого фирменного магазина Neoflam в Ташкенте бесплатно.",
+        body: "Заберите заказ из любого магазина партнёра в Ташкенте бесплатно.",
         facts: [
           { label: "Стоимость", value: "Бесплатно" },
           { label: "Готовность", value: "в течение 2 часов" },
@@ -119,7 +119,7 @@ export const delivery: Record<Locale, ServicePage> = {
       },
       {
         title: "Pickup",
-        body: "Pick up your order from any Neoflam branded store in Tashkent for free.",
+        body: "Pick up your order from any partner store in Tashkent for free.",
         facts: [
           { label: "Cost", value: "Free" },
           { label: "Readiness", value: "within 2 hours" },

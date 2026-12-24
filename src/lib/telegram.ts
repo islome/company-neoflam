@@ -4,6 +4,7 @@ import { sizeLabel } from "@/lib/catalog/variant-label";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { site } from "@/config/site";
 import { getStores } from "@/lib/stores";
+import { storeTitle } from "@/data/partners";
 import { isOnline } from "@/lib/online-payments";
 import { ORDER_SELECT, customerOrderCounts, toStudioOrder, type OrderRow } from "@/lib/studio/studio-orders";
 import { uzs, type StudioOrder } from "@/lib/studio/order-types";
@@ -165,9 +166,9 @@ export async function orderAlert(o: StudioOrder, kind: "new" | "paid" = "new") {
       "🏬 <b>Do‘kondan olib ketish</b>",
       block([
         // Without the store list, the address saved with the order (as the customer saw it) is enough.
-        pair("Do‘kon", store ? `${store.name}, ${store.city.uz}` : null),
-        pair("Manzil", store?.address ?? o.pickup?.address ?? null),
-        pair("Ish vaqti", store?.hours),
+        pair("Do‘kon", store ? `${storeTitle(store, "uz")}, ${store.city.uz}` : null),
+        pair("Manzil", store?.address.uz ?? o.pickup?.address ?? null),
+        pair("Ish vaqti", store?.hours || null),
       ]),
     ].join("\n");
   }

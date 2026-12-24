@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/stores">):
   return { title: `${stores.pageTitle} · Neoflam`, description: stores.subtitle };
 }
 
-/** Store finder, a page of its own like Nike's "Find a Store" (nike.com/retail). */
+/** Finder for the partner shops that sell Neoflam, a page of its own like Nike's "Find a Store" (nike.com/retail). */
 export default async function StoresPage({ params }: PageProps<"/[lang]/stores">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();

@@ -1,23 +1,8 @@
-import type { Locale } from "@/i18n/config";
-import type { Dictionary } from "@/i18n/dictionaries/uz";
 import type { Store } from "@/config/site";
 
-/** The store's own map link, or a Yandex Maps pin built from its coordinates. */
-export function mapLink(s: Store) {
-  if (s.mapUrl) return s.mapUrl;
-  return s.lat !== null && s.lng !== null ? `https://yandex.uz/maps/?pt=${s.lng},${s.lat}&z=17&l=map` : null;
-}
-
 /** Yandex Maps route from the visitor's location to the store. */
-export function directionsLink(s: Store) {
+export function directionsLink(s: Pick<Store, "lat" | "lng">) {
   return s.lat !== null && s.lng !== null ? `https://yandex.uz/maps/?rtext=~${s.lat},${s.lng}&rtt=auto` : null;
-}
-
-/** Text put on the clipboard: address, city and a map link people can paste into a taxi or maps app. */
-export function locationText(s: Store, lang: Locale, t: Dictionary["stores"]) {
-  const line = [s.address || t.noAddress, s.city[lang]].join(", ");
-  const link = mapLink(s);
-  return link ? `${line}\n${link}` : line;
 }
 
 export async function writeClipboard(text: string) {

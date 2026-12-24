@@ -16,5 +16,5 @@ export default async function AccountSettingsPage({ params }: PageProps<"/[lang]
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
   const [dict, stores] = await Promise.all([getDictionary(lang), getStores()]);
-  return <SettingsView lang={lang} stores={stores} t={dict.account} shop={dict.shop} storesT={dict.stores} />;
+  return <SettingsView lang={lang} stores={stores} t={dict.account} shop={dict.shop} />;
 }

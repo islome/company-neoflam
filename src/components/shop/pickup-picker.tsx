@@ -7,7 +7,8 @@ import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
 import type { Store } from "@/config/site";
 import { shop } from "@/lib/shop-store";
-import { StoreLocator, storeTitle } from "@/components/stores/store-locator";
+import { StoreLocator } from "@/components/stores/store-locator";
+import { storeTitle } from "@/data/partners";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -33,12 +34,14 @@ export function PickupPicker({ stores, pickup, lang, t, storesT }: Props) {
       {chosen ? (
         <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="body-6 text-ink">{storeTitle(chosen, lang, storesT)}</p>
-            <p className="body-6 text-ink-soft">{chosen.address}</p>
-            <p className="body-6 mt-1 flex items-center gap-2 text-ink-soft">
-              <Clock weight="duotone" className="size-4" aria-label={storesT.hours} />
-              {chosen.hours}
-            </p>
+            <p className="body-6 text-ink">{storeTitle(chosen, lang)}</p>
+            <p className="body-6 text-ink-soft">{chosen.address[lang]}</p>
+            {chosen.hours && (
+              <p className="body-6 mt-1 flex items-center gap-2 text-ink-soft">
+                <Clock weight="duotone" className="size-4" aria-label={storesT.hours} />
+                {chosen.hours}
+              </p>
+            )}
           </div>
           <button
             type="button"
@@ -65,7 +68,7 @@ export function PickupPicker({ stores, pickup, lang, t, storesT }: Props) {
         {open && (
           <PickupDialog
             stores={stores}
-            initial={pickup}
+            initial={chosen?.id ?? null}
             lang={lang}
             t={t}
             storesT={storesT}

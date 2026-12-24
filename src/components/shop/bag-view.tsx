@@ -14,7 +14,7 @@ import { Related } from "@/components/product/related";
 import { GiftLine, OfferPrice } from "@/components/offers/offer-bits";
 import type { Store } from "@/config/site";
 import { PickupPicker } from "./pickup-picker";
-import { storeTitle } from "@/components/stores/store-locator";
+import { storeTitle } from "@/data/partners";
 
 type Props = {
   products: Product[];
@@ -187,7 +187,7 @@ export function BagView({ products, lang, t, catalog, detail, stores, storesT }:
               <div className="flex justify-between gap-4">
                 <dt>{t.pickupAt}</dt>
                 <dd className="text-right">
-                  {lines.length === 0 ? "—" : pickupStore ? storeTitle(pickupStore, lang, storesT) : t.pickupNone}
+                  {lines.length === 0 ? "—" : pickupStore ? storeTitle(pickupStore, lang) : t.pickupNone}
                 </dd>
               </div>
               <div className="title-3 flex justify-between gap-4 border-y border-line py-4">

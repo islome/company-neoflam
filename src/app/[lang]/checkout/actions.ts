@@ -6,6 +6,7 @@ import { hasLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getProducts } from "@/lib/catalog/products";
 import { getStores } from "@/lib/stores";
+import { storeTitle } from "@/data/partners";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { notifyNewOrder } from "@/lib/telegram";
 import { checkoutUrl, isOnline } from "@/lib/online-payments";
@@ -192,7 +193,7 @@ export async function placeOrder(input: {
         house: ship ? d.house : null,
         courier_note: ship && d.note ? d.note : null,
         pickup_store: store?.id ?? null,
-        pickup_address: store ? `${store.city.uz}, ${store.address}` : null,
+        pickup_address: store ? `${storeTitle(store, "uz")}, ${store.address.uz}, ${store.city.uz}` : null,
         payment_method: d.payment,
         voucher_code: voucher?.code ?? null,
         voucher_uzs: voucherOff,

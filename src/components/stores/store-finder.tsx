@@ -6,33 +6,36 @@ import { Check, Copy, MagnifyingGlass, NavigationArrow, X } from "@phosphor-icon
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
 import type { Store } from "@/config/site";
-import { directionsLink, locationText, writeClipboard } from "./store-links";
-import { normalize, openStatus, searchText, useTashkentMinutes } from "./store-hours";
-import { storeTitle } from "./store-locator";
+import { storeTitle } from "@/data/partners";
+import { directionsLink, writeClipboard } from "./store-links";
+import { normalize, searchText } from "./store-hours";
 
 const StoreMap = dynamic(() => import("./store-map").then((m) => m.StoreMap), {
   ssr: false,
   loading: () => <div className="h-full w-full animate-pulse bg-mist" />,
 });
 
+/** Text put on the clipboard: name, address and a map pin people can paste into a taxi or maps app. */
+const shareText = (p: Store, lang: Locale) =>
+  `${storeTitle(p, lang)}\n${p.address[lang]}, ${p.city[lang]}\nhttps://yandex.uz/maps/?pt=${p.lng},${p.lat}&z=17&l=map`;
+
 type Props = { stores: Store[]; t: Dictionary["stores"]; lang: Locale };
 
 /**
- * The /stores page, laid out like Nike's "Find a Store": title, search and a store count on the left above a
- * divided list, and a map filling the rest of the screen on the right. On phones the map sits above the list.
+ * The /stores page: partner shops that sell Neoflam, laid out like Nike's "Find a Store": title, search and a
+ * store count on the left above a divided list, and a map filling the rest of the screen on the right. On phones the map sits above the list.
  */
 export function StoreFinder({ stores, t, lang }: Props) {
-  const [selected, setSelected] = useState(stores.find((s) => s.lat !== null)?.id ?? stores[0]?.id ?? "");
+  const [selected, setSelected] = useState(stores[0]?.id ?? "");
   const [query, setQuery] = useState("");
-  const now = useTashkentMinutes();
 
   const q = normalize(query);
-  const shown = q ? stores.filter((s) => normalize(searchText(s, t)).includes(q)) : stores;
+  const shown = q ? stores.filter((s) => normalize(searchText(s)).includes(q)) : stores;
 
   const search = (value: string) => {
     setQuery(value);
     const next = normalize(value);
-    const matches = next ? stores.filter((s) => normalize(searchText(s, t)).includes(next)) : stores;
+    const matches = next ? stores.filter((s) => normalize(searchText(s)).includes(next)) : stores;
     if (matches.length && !matches.some((s) => s.id === selected)) setSelected(matches[0].id);
   };
 
@@ -57,7 +60,7 @@ export function StoreFinder({ stores, t, lang }: Props) {
   const copyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(copyTimer.current), []);
   const copy = async (store: Store) => {
-    if (!(await writeClipboard(locationText(store, lang, t)))) return;
+    if (!(await writeClipboard(shareText(store, lang)))) return;
     setCopied(store.id);
     clearTimeout(copyTimer.current);
     copyTimer.current = setTimeout(() => setCopied(null), 2000);
@@ -101,7 +104,7 @@ export function StoreFinder({ stores, t, lang }: Props) {
 
       <div className="h-72 border-y border-hairline sm:h-96 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-auto lg:border-y-0 lg:border-l">
         <StoreMap
-          pins={stores.map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, label: storeTitle(s, lang, t) }))}
+          pins={stores.map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, label: storeTitle(s, lang) }))}
           selected={selected}
           onSelect={setSelected}
           label={t.mapLabel}
@@ -130,7 +133,6 @@ export function StoreFinder({ stores, t, lang }: Props) {
           >
             {shown.map((store) => {
               const active = store.id === selected;
-              const status = openStatus(store.hours, now, t);
               const directions = directionsLink(store);
               return (
                 <li
@@ -142,23 +144,15 @@ export function StoreFinder({ stores, t, lang }: Props) {
                     type="button"
                     onClick={() => setSelected(store.id)}
                     aria-pressed={active}
-                    aria-label={`${t.showOnMap}: ${storeTitle(store, lang, t)}`}
+                    aria-label={`${t.showOnMap}: ${storeTitle(store, lang)}`}
                     className="block w-full px-4 pt-6 text-left sm:px-6"
                   >
                     <span className="flex flex-wrap items-baseline gap-x-2">
-                      <span className="title-3 text-ink">{store.city[lang]}</span>
-                      {store.kind && <span className="body-6 text-steel">{t.kinds[store.kind]}</span>}
+                      <span className="title-3 text-ink">{store.name}</span>
+                      {store.branch && <span className="body-6 text-steel">{store.branch[lang]}</span>}
                     </span>
-                    <span className="body-3 mt-1 block text-steel">{store.address || t.noAddress}</span>
+                    <span className="body-3 mt-1 block text-steel">{store.address[lang]}</span>
                     <span className="body-3 block text-steel">{store.city[lang]}</span>
-                    <span className="body-3 mt-1 block min-h-6">
-                      {status && (
-                        <>
-                          <span className={status.open ? "text-open" : "text-brand"}>{status.label}</span>
-                          <span className="text-steel"> · {status.next}</span>
-                        </>
-                      )}
-                    </span>
                   </button>
 
                   <div className={`flex flex-wrap gap-2 px-4 sm:px-6 ${active ? "pt-4 pb-6" : "pb-6"}`}>

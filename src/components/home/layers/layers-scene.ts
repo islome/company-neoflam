@@ -40,11 +40,28 @@ const smooth = (a: number, b: number, n: number) => {
 };
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const X_AXIS = new THREE.Vector3(1, 0, 0);
+const TILT = 0.08; // the pot leans a little toward the viewer
 
-/* Pot proportions (scene units ≈ decimetres): 2 wide, 1.15 tall. */
+/* Pot proportions (scene units ≈ decimetres): 2 wide at the rim, 1.15 tall, narrower at the foot like the real pot. */
 const R = 1;
 const H = 1.15;
 const WALL = 0.045;
+const FOOT = 0.86; // radius the wall would have at the table
+const CORNER = 0.2; // rounding between the wall and the bottom
+const BOTTOM = 0.03; // the body stands on the induction base
+/** Outer radius of the slanted wall at a height. */
+const wallAt = (y: number) => FOOT + (R - FOOT) * (y / H);
+
+/** Bottom edge of a pot shell, from its flat floor up into the wall. `inset` is how far inside the outer wall it lies. */
+function corner(inset: number, floor: number) {
+  const top = floor + CORNER;
+  const curve = new THREE.QuadraticBezierCurve(
+    v(wallAt(floor) - inset - CORNER, floor),
+    v(wallAt(floor) - inset, floor),
+    v(wallAt(top) - inset, top),
+  );
+  return curve.getPoints(10);
+}
 
 /** Height each part rises to when fully exploded. The base stays on the table. */
 const LIFT: Record<PartId, number> = { base: 0, body: 0.6, coating: 1.65, lid: 2.65, knob: 3.35 };
@@ -83,10 +100,10 @@ const FIT_HALF_WIDTH = 1.7;
  */
 const ANCHOR: Record<PartId, THREE.Vector3> = {
   lid: new THREE.Vector3(0.62, H + 0.1, 0.8),
-  knob: new THREE.Vector3(0.12, H + 0.2, 0.2),
-  coating: new THREE.Vector3(0.6, H * 0.62, 0.8),
-  body: new THREE.Vector3(0.72, H * 0.4, 0.75),
-  base: new THREE.Vector3(0.5, 0.03, 0.75),
+  knob: new THREE.Vector3(0.1, H + 0.16, 0.16),
+  coating: new THREE.Vector3(0.55, H * 0.62, 0.73),
+  body: new THREE.Vector3(0.65, H * 0.4, 0.66),
+  base: new THREE.Vector3(0.4, 0.03, 0.6),
 };
 
 export function createLayersScene(
@@ -147,19 +164,21 @@ export function createLayersScene(
     pot.add(parts[id]);
   }
 
-  /* Body: straight wall, softly rounded bottom edge and a flat rim the lid sits on (one piece). */
-  const bodyProfile = [v(0, 0.03), v(R - 0.14, 0.03)];
-  for (let i = 0; i <= 8; i++) {
-    // Rounded bottom corner, radius 0.14.
-    const a = -Math.PI / 2 + (i / 8) * (Math.PI / 2);
-    bodyProfile.push(v(R - 0.14 + 0.14 * Math.cos(a), 0.17 + 0.14 * Math.sin(a)));
-  }
-  bodyProfile.push(v(R, H - 0.015), v(R - 0.012, H), v(R - WALL + 0.008, H), v(R - WALL, H - 0.012));
-  bodyProfile.push(v(R - WALL, 0.2), v(R - WALL - 0.1, WALL + 0.02), v(0, WALL + 0.02));
+  /* Body: a wall that narrows towards the rounded bottom, and a flat rim the lid sits on (one piece). */
+  const bodyProfile = [
+    v(0, BOTTOM),
+    ...corner(0, BOTTOM),
+    v(wallAt(H - 0.015), H - 0.015),
+    v(R - 0.012, H),
+    v(R - WALL + 0.008, H),
+    v(R - WALL, H - 0.012),
+    ...corner(WALL, WALL + 0.02).reverse(),
+    v(0, WALL + 0.02),
+  ];
   parts.body.add(new THREE.Mesh(new THREE.LatheGeometry(bodyProfile, SEG), mats.body));
 
   /* Handles: FIKA's flat, squared loop handles, cast in the body colour just below the rim. */
-  const handleShape = roundedRect(R - 0.06, -0.2, R + 0.24, 0.2, 0.07);
+  const handleShape = roundedRect(R - 0.045, -0.2, R + 0.24, 0.2, 0.07);
   handleShape.holes.push(roundedRect(R + 0.03, -0.125, R + 0.165, 0.125, 0.035));
   const handleGeometry = new THREE.ExtrudeGeometry(handleShape, {
     depth: 0.075,
@@ -180,12 +199,13 @@ export function createLayersScene(
   }
 
   /* Induction base: a disc with Neoflam's dotted pattern, in the body colour. */
-  const baseDisc = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.12, R - 0.12, 0.03, SEG), [
+  const BASE_R = wallAt(BOTTOM) - CORNER; // as wide as the flat part of the bottom, so it does not stick out
+  const baseDisc = new THREE.Mesh(new THREE.CylinderGeometry(BASE_R, BASE_R, BOTTOM, SEG), [
     mats.baseEdge,
     mats.base,
     mats.baseEdge,
   ]);
-  baseDisc.position.y = 0.015;
+  baseDisc.position.y = BOTTOM / 2;
   parts.base.add(baseDisc);
 
   /* Ceramic coating: a thin inner shell that lifts out of the body. */
@@ -194,12 +214,10 @@ export function createLayersScene(
       new THREE.LatheGeometry(
         [
           v(0, WALL + 0.025),
-          v(R - WALL - 0.08, WALL + 0.025),
-          v(R - WALL - 0.005, 0.19),
+          ...corner(WALL + 0.005, WALL + 0.025),
           v(R - WALL - 0.005, H - 0.005),
           v(R - WALL - 0.03, H - 0.005),
-          v(R - WALL - 0.03, 0.2),
-          v(R - WALL - 0.1, WALL + 0.05),
+          ...corner(WALL + 0.03, WALL + 0.05).reverse(),
           v(0, WALL + 0.05),
         ],
         SEG,
@@ -236,17 +254,21 @@ export function createLayersScene(
   vent.position.set(ventX, GLASS_Y + GLASS_T / 2 + 0.004, ventZ);
   parts.lid.add(dome, lidRim, vent);
 
-  /* Wooden knob: a slim neck flaring into a wide, softly domed top, on a small steel washer. */
+  /* Wooden knob: a short solid block, a little wider at the top, with softened edges, on a small steel washer. */
   const KNOB_Y = GLASS_Y + GLASS_T / 2;
-  const knobProfile = [v(0, KNOB_Y), v(0.085, KNOB_Y), v(0.078, KNOB_Y + 0.05)];
-  for (let i = 1; i <= 10; i++) {
-    // Flaring wall: narrow neck to the wide top.
-    const t = i / 10;
-    knobProfile.push(v(0.078 + 0.1 * t * t, KNOB_Y + 0.05 + 0.17 * t));
-  }
-  knobProfile.push(v(0.185, KNOB_Y + 0.235), v(0.17, KNOB_Y + 0.255), v(0.1, KNOB_Y + 0.268), v(0, KNOB_Y + 0.272));
+  const KNOB_H = 0.2;
+  const knobProfile = [
+    v(0, KNOB_Y),
+    v(0.138, KNOB_Y),
+    v(0.146, KNOB_Y + 0.008),
+    v(0.174, KNOB_Y + KNOB_H - 0.028),
+    v(0.174, KNOB_Y + KNOB_H - 0.016),
+    v(0.169, KNOB_Y + KNOB_H - 0.006),
+    v(0.158, KNOB_Y + KNOB_H),
+    v(0, KNOB_Y + KNOB_H + 0.004),
+  ];
   const washer = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.012, 32), mats.steel);
-  washer.position.y = KNOB_Y + 0.006;
+  washer.position.y = KNOB_Y; // half of it shows under the knob once that lifts off
   parts.knob.add(new THREE.Mesh(new THREE.LatheGeometry(knobProfile, 48), mats.wood), washer);
 
   /* Soft contact shadow under the pot, drawn once into a canvas texture. */
@@ -260,11 +282,11 @@ export function createLayersScene(
   g.fillRect(0, 0, 128, 128);
   const shadowTexture = new THREE.CanvasTexture(shadowCanvas);
   const shadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(3.2, 3.2),
+    new THREE.PlaneGeometry(2.8, 2.8),
     new THREE.MeshBasicMaterial({ map: shadowTexture, transparent: true, depthWrite: false }),
   );
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = 0.001;
+  shadow.rotation.x = -Math.PI / 2 + TILT; // leans with the pot, or it would cut through the base plate
+  shadow.position.y = -0.004;
   scene.add(shadow);
 
   /* ---------- progress → pose ---------- */
@@ -288,7 +310,7 @@ export function createLayersScene(
     }
     // A slow half turn over the whole scroll, with a slight tilt toward the viewer.
     pot.rotation.y = -0.22 + p * Math.PI * 0.9;
-    pot.rotation.x = 0.08;
+    pot.rotation.x = TILT;
 
     // Camera: frames the closed pot, pulls back while it opens, then stops at each part in turn.
     let k = 0;
