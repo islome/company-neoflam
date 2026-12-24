@@ -184,7 +184,9 @@ export function ProductModelViewer({ model, labels, colorNames, color: chosen, a
           exposure="1.05"
           environment-image="neutral"
           interaction-prompt="none"
-          ar=""
+          // A real boolean: React 19 sets un-dashed props on custom elements as properties, and ar="" would set
+          // model-viewer's `ar` property to "" (false), leaving AR off on every phone.
+          ar={true}
           ar-modes="webxr scene-viewer quick-look"
           ar-scale="fixed"
           {...(iosSrc ? { "ios-src": iosSrc } : {})}
