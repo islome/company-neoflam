@@ -5,6 +5,7 @@
 import { createModelUploads, saveModel } from "@/app/[lang]/studio/actions";
 import type { ModelRecipe } from "@/data/models";
 import { arGroups, usdzFromGlb, usdzFromRecipe, type ArColor } from "@/lib/studio/usdz";
+import { optimizeGlb, type GlbStats } from "@/lib/studio/glb-optimize";
 
 export type ModelToSave = {
   slug: string;
@@ -26,7 +27,24 @@ async function put(signedUrl: string, blob: Blob, name: string) {
 }
 
 /** Returns how many AR files were made; `arError` says why there are none when conversion failed. */
-export async function uploadModel(m: ModelToSave, step: (text: string) => void = () => {}) {
+export async function uploadModel(input: ModelToSave, step: (text: string) => void = () => {}) {
+  // Uploaded files are often far too heavy for phones (AR closes right after it opens): slim them down first.
+  let m = input;
+  let slimmed: { before: GlbStats; after: GlbStats } | null = null;
+  if (m.source === "upload") {
+    step("Making the model light enough for phones…");
+    try {
+      const o = await optimizeGlb(m.glb);
+      if (o.changed) {
+        m = { ...m, glb: o.glb };
+        slimmed = { before: o.before, after: o.after };
+      }
+    } catch (e) {
+      // Keep the file as it is: a heavy model is still better than none.
+      console.error("[studio] GLB optimisation failed:", e);
+    }
+  }
+
   step("Making the iPhone AR version…");
   let ar: ArrayBuffer[] = [];
   let arError: string | null = null;
@@ -65,5 +83,5 @@ export async function uploadModel(m: ModelToSave, step: (text: string) => void =
     usdz,
   });
   if (!saved.ok) throw new Error(saved.error);
-  return { arFiles: ar.length, arError };
+  return { arFiles: ar.length, arError, slimmed };
 }

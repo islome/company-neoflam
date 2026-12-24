@@ -9,11 +9,14 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
     "@google/model-viewer": "^4.4.0",
     "@phosphor-icons/react": "^2.1.10",
     "@supabase/supabase-js": "^2.119.0",
     "lottie-web": "^5.13.0",
     "maplibre-gl": "^5.24.1",
+    "meshoptimizer": "^1.3.0",
     "motion": "^14.14.0",
     "next": "16.4.6",
     "react": "19.3.0",

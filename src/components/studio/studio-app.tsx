@@ -11,6 +11,7 @@ import type { VariantType } from "@/data/variants";
 import { ProductModelViewer, type ModelLabels } from "@/components/product/product-model";
 import { deleteModel, logout } from "@/app/[lang]/studio/actions";
 import { uploadModel } from "@/lib/studio/studio-model";
+import type { GlbStats } from "@/lib/studio/glb-optimize";
 import { buildGlb, hasLid, potHeightCm } from "@/lib/studio/model-builder";
 import type { StudioProduct } from "@/lib/catalog/products";
 import { toPickOptions } from "@/lib/studio/pick-options";
@@ -774,10 +775,23 @@ export function Check({ label, checked, onChange }: { label: string; checked: bo
 /* ---------- helpers ---------- */
 
 /** Message after a model is saved, saying whether iPhone AR is ready. */
-export function savedText({ arFiles, arError }: { arFiles: number; arError: string | null }) {
-  return arFiles
+export function savedText({
+  arFiles,
+  arError,
+  slimmed,
+}: {
+  arFiles: number;
+  arError: string | null;
+  slimmed?: { before: GlbStats; after: GlbStats } | null;
+}) {
+  const mb = (b: number) => `${(b / 1e6).toFixed(1)} MB`;
+  const k = (n: number) => `${Math.round(n / 1000)}k`;
+  const slim = slimmed
+    ? ` Made lighter for phones: ${mb(slimmed.before.bytes)} → ${mb(slimmed.after.bytes)}, ${k(slimmed.before.triangles)} → ${k(slimmed.after.triangles)} triangles, textures up to ${slimmed.after.maxTexture} px.`
+    : "";
+  return (arFiles
     ? "Saved. The product page shows this model, and iPhone AR opens it at real size."
-    : `Saved. The product page shows this model. The iPhone AR file couldn't be made (${arError ?? "unknown error"}), so iPhones will convert it when AR opens.`;
+    : `Saved. The product page shows this model. The iPhone AR file couldn't be made (${arError ?? "unknown error"}), so iPhones will convert it when AR opens.`) + slim;
 }
 
 function defaultColors(product: StudioProduct) {

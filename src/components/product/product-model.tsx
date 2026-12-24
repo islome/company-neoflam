@@ -65,6 +65,8 @@ export function ProductModelViewer({ model, labels, colorNames, color: chosen, a
   const reduce = useReducedMotion();
   const [ready, setReady] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  // Download progress of the model (0–1): big models take a while on a phone connection.
+  const [progress, setProgress] = useState(0);
   const [color, setColor] = useState(model.colors[0]?.key);
   const [lidOpen, setLidOpen] = useState(false);
   const [canAR, setCanAR] = useState(false);
@@ -119,10 +121,15 @@ export function ProductModelViewer({ model, labels, colorNames, color: chosen, a
       setCanAR(el.canActivateAR);
       setLoaded(true);
     };
+    const onProgress = (e: Event) => setProgress((e as CustomEvent<{ totalProgress: number }>).detail.totalProgress);
     // A cached model can finish loading before this effect subscribes.
     if (el.loaded) onLoad();
     el.addEventListener("load", onLoad);
-    return () => el.removeEventListener("load", onLoad);
+    el.addEventListener("progress", onProgress);
+    return () => {
+      el.removeEventListener("load", onLoad);
+      el.removeEventListener("progress", onProgress);
+    };
   }, [ready, model.lidAnimation]);
 
   const paint = (key: ColorKey) => {
@@ -205,9 +212,21 @@ export function ProductModelViewer({ model, labels, colorNames, color: chosen, a
       )}
 
       {!loaded && !(arPrompt && arReady) && (
-        <p role="status" className="caption-1 absolute inset-0 grid place-items-center text-ink-soft">
-          {labels.loading}
-        </p>
+        <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+          <p className="caption-1 text-ink-soft">
+            {labels.loading}
+            {progress > 0 && <span className="tabular-nums"> {Math.round(progress * 100)}%</span>}
+          </p>
+          <div
+            aria-hidden
+            className="h-1 w-40 overflow-hidden rounded-full bg-ink/10"
+          >
+            <div
+              className="h-full origin-left rounded-full bg-ink transition-transform duration-300"
+              style={{ transform: `scaleX(${progress})` }}
+            />
+          </div>
+        </div>
       )}
 
       {/* Apple's AR Quick Look link: rel="ar" with an <img> as its only child opens the native AR camera. */}
