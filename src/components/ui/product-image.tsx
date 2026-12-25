@@ -6,8 +6,8 @@ import { useEffect, useState } from "react";
 /**
  * next/image for product photos, with a friendly fallback: if the photo can't load
  * (weak connection, missing file), a 🥘 sits in the middle of the frame instead of
- * the browser's broken-image "?" icon. A failed photo gets one more try a moment later
- * (the first resize of a large photo can time out). Use it like next/image with `fill`;
+ * the browser's broken-image "?" icon. A failed photo gets one more try a moment later,
+ * this time as the original file, in case only the resized one is unavailable. Use it like next/image with `fill`;
  * the parent provides the size and background.
  */
 /** Product photos are sent at quality 90 (allowed in next.config.ts `images.qualities`), not the default 75. */
@@ -43,6 +43,7 @@ export function ProductImage({ onError, alt, quality = PRODUCT_QUALITY, ...props
       {...props}
       alt={alt}
       quality={quality}
+      unoptimized={stage === "retrying" || props.unoptimized}
       onError={(e) => {
         setState({ src: props.src, stage: stage === "retrying" ? "failed" : "waiting" });
         onError?.(e);

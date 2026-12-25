@@ -1,9 +1,5 @@
 import type { NextConfig } from "next";
-
-// Product photos uploaded in the 3D Studio live in Supabase Storage.
-const supabaseImages = process.env.NEXT_PUBLIC_SUPABASE_URL
-  ? [new URL(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/**`)]
-  : [];
+import { DEVICE_SIZES, IMAGE_SIZES, QUALITIES } from "./src/config/images";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -12,19 +8,12 @@ const nextConfig: NextConfig = {
     globalNotFound: true,
   },
   images: {
-    // 75 for everything by default; 90 for product photos (ProductImage), where smooth ceramic surfaces and soft
-    // shadows show compression at 75.
-    qualities: [75, 90],
-    // Resizing a photo is the slow part, and it happens once per photo and width. So: few widths, kept for 31 days.
-    // Safe for replaced photos: every upload in the studio gets a new file name.
-    deviceSizes: [640, 828, 1080, 1920],
-    minimumCacheTTL: 60 * 60 * 24 * 31,
-    // Brand imagery is served from the Neoflam global site for now.
-    // Swap to local files in /public (or Supabase Storage) before launch.
-    remotePatterns: [
-      new URL("https://neoflam.com/en/img/**"),
-      new URL("https://neoflam.com/upload/**"),      ...supabaseImages,
-    ],
+    // Photos are resized by our own /api/image, not by Vercel's optimizer (see src/lib/image-loader.ts).
+    loader: "custom",
+    loaderFile: "./src/lib/image-loader.ts",
+    qualities: QUALITIES,
+    deviceSizes: DEVICE_SIZES,
+    imageSizes: IMAGE_SIZES,
   },
   // Files in public/images have no hash in their name, so by default browsers ask for them again on every visit.
   // After changing one of these files under the same name, visitors can see the old one for up to a day.
