@@ -2,6 +2,7 @@ import "server-only";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { expireAwaitingOrders, isOnline } from "@/lib/online-payments";
 import { getStudioProducts } from "@/lib/catalog/products";
+import { productSlug } from "@/lib/catalog/lid";
 import type { OrderEvent, OrderStatus, PaymentStatus, StudioOrder } from "./order-types";
 import type { PayMethod } from "@/lib/checkout-draft";
 import type { Variant } from "@/data/variants";
@@ -90,7 +91,7 @@ export function toStudioOrder(r: OrderRow, images: ImageLookup, customerOrders: 
       name: i.product_name,
       image: i.is_gift
         ? (images.gifts.get(i.offer_slug ?? "") ?? null)
-        : (images.products.get(i.product_slug) ?? null),
+        : (images.products.get(productSlug(i.product_slug)) ?? null),
       variant: i.variant,
       color: i.color,
       qty: i.qty,

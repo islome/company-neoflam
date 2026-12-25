@@ -1,5 +1,7 @@
 "use server";
 
+import { getDictionary } from "@/i18n/get-dictionary";
+import { sellable } from "@/lib/catalog/lid";
 import { getProducts } from "@/lib/catalog/products";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 
@@ -19,7 +21,8 @@ export async function syncShop(deviceId: string, bag: BagLine[], favorites: stri
   const supabase = getSupabaseAdmin();
   if (!supabase || typeof deviceId !== "string" || !UUID.test(deviceId)) return;
 
-  const products = new Map((await getProducts()).map((p) => [p.slug, p]));
+  const [catalog, uz] = await Promise.all([getProducts(), getDictionary("uz")]);
+  const products = sellable(catalog, uz.detail);
 
   const lines = (Array.isArray(bag) ? bag : []).slice(0, MAX_LINES).flatMap((raw) => {
     const product = products.get(String(raw?.slug));

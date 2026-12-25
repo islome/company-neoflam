@@ -4,6 +4,7 @@ import type { Product } from "@/data/catalog";
 import type { Variant } from "@/data/variants";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { applyOffers, getRunningOffers } from "./offers";
+import { getProductModels } from "./product-models";
 
 type ProductRow = {
   slug: string;
@@ -52,12 +53,15 @@ const toProduct = (r: ProductRow): Product => ({
 });
 
 /**
- * The product catalog with running offers applied (gifts attached, discounted prices). See loadProducts and
- * getRunningOffers for how each part is cached.
+ * The product catalog with running offers applied (gifts attached, discounted prices) and each product's lid, which
+ * is saved with its 3D model. See loadProducts, getRunningOffers and getProductModels for how each part is cached.
  */
 export async function getProducts(): Promise<Product[]> {
-  const [products, offers] = await Promise.all([loadProducts(), getRunningOffers()]);
-  return applyOffers(products, offers);
+  const [products, offers, models] = await Promise.all([loadProducts(), getRunningOffers(), getProductModels()]);
+  return applyOffers(products, offers).map((p) => {
+    const lid = models[p.slug]?.lid;
+    return lid?.sizeCm ? { ...p, lid: { sizeCm: lid.sizeCm, price: lid.price } } : p;
+  });
 }
 
 /**

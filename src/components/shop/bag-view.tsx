@@ -10,6 +10,7 @@ import { MAX_BAG_QTY, shop, useShop } from "@/lib/shop-store";
 import { sizeLabel } from "@/lib/catalog/variant-label";
 import { ProductCard } from "@/components/catalog/product-card";
 import { formatPrice } from "@/lib/catalog/format-price";
+import { productSlug, sellable } from "@/lib/catalog/lid";
 import { Related } from "@/components/product/related";
 import { GiftLine, OfferPrice } from "@/components/offers/offer-bits";
 import type { Store } from "@/config/site";
@@ -29,7 +30,7 @@ type Props = {
 export function BagView({ products, lang, t, catalog, detail, stores, storesT }: Props) {
   const { ready, bag, favorites, bagCount, pickup } = useShop();
   const pickupStore = stores.find((s) => s.id === pickup) ?? null;
-  const bySlug = new Map(products.map((p) => [p.slug, p]));
+  const bySlug = sellable(products, detail);
   const lines = bag.flatMap((item) => {
     const product = bySlug.get(item.slug);
     return product ? [{ item, product }] : [];
@@ -37,7 +38,7 @@ export function BagView({ products, lang, t, catalog, detail, stores, storesT }:
   const favoriteProducts = favorites.flatMap((s) => (bySlug.get(s) ? [bySlug.get(s)!] : []));
 
   // Up to 10 suggestions: same categories as the bag first, then the rest; never items already in the bag.
-  const inBag = new Set(lines.map((l) => l.product.slug));
+  const inBag = new Set(lines.map((l) => productSlug(l.product.slug)));
   const bagCategories = new Set(lines.map((l) => l.product.category));
   // A sold-out item blocks the checkout until it's removed (the server refuses it too).
   const soldOut = lines.some(({ product }) => product.inStock === false);
@@ -80,8 +81,10 @@ export function BagView({ products, lang, t, catalog, detail, stores, storesT }:
               <ul className="mt-2">
                 {lines.map(({ item, product }, i) => {
                   const variant = item.variant === null ? null : (product.variants?.[item.variant] ?? null);
-                  const href = `/${lang}/products/${product.slug}`;
-                  const fav = favorites.includes(product.slug);
+                  // A lid's line leads to its product, and the heart saves the product.
+                  const page = productSlug(product.slug);
+                  const href = `/${lang}/products/${page}`;
+                  const fav = favorites.includes(page);
                   return (
                     <li key={item.id} className="flex gap-4 border-b border-line py-6">
                       <Link
@@ -152,7 +155,7 @@ export function BagView({ products, lang, t, catalog, detail, stores, storesT }:
                           </div>
                           <button
                             type="button"
-                            onClick={() => shop.toggleFavorite(product.slug)}
+                            onClick={() => shop.toggleFavorite(page)}
                             aria-pressed={fav}
                             aria-label={fav ? t.removeFavorite : t.addFavorite}
                             className="flex size-9 items-center justify-center rounded-full border border-line text-ink transition-colors duration-300 hover:border-ink/40"

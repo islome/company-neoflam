@@ -9,9 +9,10 @@
  * are scaled down to MAX_TEXTURE px. No compression extensions are added: Android's Scene Viewer and the iPhone AR
  * converter read the result as a plain .glb. Runs in the browser (textures are resized with a canvas).
  */
-import { WebIO, type Document } from "@gltf-transform/core";
+import type { Document } from "@gltf-transform/core";
 import { compactPrimitive, dedup, prune, textureCompress, weld } from "@gltf-transform/functions";
 import { MeshoptSimplifier } from "meshoptimizer";
+import { gltfIo } from "./glb-io";
 
 /** Plenty for cookware on a phone screen; well within what phones render smoothly in AR. */
 export const MAX_TRIANGLES = 150_000;
@@ -83,12 +84,18 @@ function simplifyTextured(ratio: number) {
   };
 }
 
-export async function optimizeGlb(buf: ArrayBuffer): Promise<OptimizedGlb> {
-  const io = new WebIO();
+/** Limits for a lid, which is loaded on top of the product's own model. */
+export const LID_LIMITS = { triangles: 50_000, texture: 1024 };
+
+export async function optimizeGlb(
+  buf: ArrayBuffer,
+  limits = { triangles: MAX_TRIANGLES, texture: MAX_TEXTURE },
+): Promise<OptimizedGlb> {
+  const io = gltfIo();
   const doc = await io.readBinary(new Uint8Array(buf));
   const before = stats(doc, buf.byteLength);
   const used = doc.getRoot().listExtensionsUsed().map((e) => e.extensionName);
-  const tooHeavy = before.triangles > MAX_TRIANGLES || before.maxTexture > MAX_TEXTURE;
+  const tooHeavy = before.triangles > limits.triangles || before.maxTexture > limits.texture;
   if (!tooHeavy || used.some((e) => UNSUPPORTED.includes(e))) {
     return { glb: buf, before, after: before, changed: false };
   }
@@ -96,13 +103,13 @@ export async function optimizeGlb(buf: ArrayBuffer): Promise<OptimizedGlb> {
   await MeshoptSimplifier.ready;
   await doc.transform(
     dedup(),
-    ...(before.triangles > MAX_TRIANGLES
+    ...(before.triangles > limits.triangles
       ? [
           weld(),
-          simplifyTextured(MAX_TRIANGLES / before.triangles),
+          simplifyTextured(limits.triangles / before.triangles),
         ]
       : []),
-    ...(before.maxTexture > MAX_TEXTURE ? [textureCompress({ resize: [MAX_TEXTURE, MAX_TEXTURE] })] : []),
+    ...(before.maxTexture > limits.texture ? [textureCompress({ resize: [limits.texture, limits.texture] })] : []),
     prune(),
   );
 

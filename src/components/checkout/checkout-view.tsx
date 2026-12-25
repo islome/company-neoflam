@@ -10,6 +10,7 @@ import type { Product } from "@/data/catalog";
 import type { Store } from "@/config/site";
 import { deviceId, shop, useShop } from "@/lib/shop-store";
 import { formatPrice } from "@/lib/catalog/format-price";
+import { sellable } from "@/lib/catalog/lid";
 import { sizeLabel } from "@/lib/catalog/variant-label";
 import { ProductImage } from "@/components/ui/product-image";
 import { GiftLine, OfferPrice } from "@/components/offers/offer-bits";
@@ -55,7 +56,7 @@ export function CheckoutView(props: Props) {
   const { ready, bag, pickup } = useShop();
   const [placed, setPlaced] = useState<Placed | null>(null);
 
-  const bySlug = new Map(products.map((p) => [p.slug, p]));
+  const bySlug = sellable(products, detail);
   const lines = bag.flatMap((item) => {
     const product = bySlug.get(item.slug);
     return product ? [{ item, product }] : [];

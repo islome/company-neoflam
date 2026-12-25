@@ -224,6 +224,11 @@ const ru: Dictionary = {
       arCopied: "Ссылка скопирована",
     },
     size: "Размер",
+    lid: {
+      name: "Крышка",
+      separate: "Продаётся отдельно, в цену товара не входит",
+      included: "Крышка {size} см входит в цену",
+    },
     sizes: "Размеры",
     photos: "Фото",
     storeTitle: "В магазинах Neoflam",

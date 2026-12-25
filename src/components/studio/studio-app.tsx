@@ -10,13 +10,14 @@ import type { ModelRecipe, Palette, Shape, StoredModel, ViewerModel } from "@/da
 import type { VariantType } from "@/data/variants";
 import { ProductModelViewer, type ModelLabels } from "@/components/product/product-model";
 import { deleteModel, logout } from "@/app/[lang]/studio/actions";
-import { uploadModel } from "@/lib/studio/studio-model";
+import { fetchGlb, uploadModel } from "@/lib/studio/studio-model";
 import type { GlbStats } from "@/lib/studio/glb-optimize";
 import { buildGlb, hasLid, potHeightCm } from "@/lib/studio/model-builder";
 import type { StudioProduct } from "@/lib/catalog/products";
 import { toPickOptions } from "@/lib/studio/pick-options";
 import type { StudioGift } from "@/lib/studio/studio-gifts";
-import { ProductForm } from "./product-form";
+import { EditProduct } from "./edit-product";
+import { storedTerms } from "./lid-field";
 import { StudioNav } from "./studio-nav";
 import { fixedGlb, GlbFixFields, type FixedGlb } from "./glb-fix-fields";
 
@@ -209,9 +210,11 @@ export function StudioApp({
                   ))}
                 </div>
                 {tab === "details" ? (
-                  <ProductForm
+                  <EditProduct
                     key={product.slug}
                     product={product}
+                    stored={models[product.slug] ?? null}
+                    viewerLabels={viewerLabels}
                     canSave={canSave}
                     categoryNames={categoryNames}
                     colorNames={colorNames}
@@ -334,10 +337,14 @@ function Editor({ product, stored, canSave, viewerLabels, colorNames }: EditorPr
     try {
       const r = normalise(recipe);
       const glb = await blob.arrayBuffer();
+      // The product's uploaded lid moves on to the new model.
+      const lid = stored?.lid
+        ? { name: stored.lid.name, glb: await fetchGlb(stored.lid.src), placement: stored.lid.placement, terms: storedTerms(stored.lid) }
+        : null;
       const result = await uploadModel(
         mode === "recipe"
-          ? { slug: product.slug, glb, source: "recipe", recipe: r, ...saveMeta(viewerMeta(r)) }
-          : { slug: product.slug, glb, source: "upload", recipe: null, colors: uploadColors, paint: uploadPaint, lidAnimation: uploadLid },
+          ? { slug: product.slug, glb, source: "recipe", recipe: r, lid, ...saveMeta(viewerMeta(r)) }
+          : { slug: product.slug, glb, source: "upload", recipe: null, colors: uploadColors, paint: uploadPaint, lidAnimation: uploadLid, lid },
         (text) => setMessage({ tone: "ok", text }),
       );
       setMessage({ tone: "ok", text: savedText(result) });
@@ -413,6 +420,12 @@ function Editor({ product, stored, canSave, viewerLabels, colorNames }: EditorPr
             </button>
           )}
         </div>
+        {stored?.lid && (
+          <p className="caption-5 mt-3 text-ink-soft">
+            This product has its own lid ({stored.lid.name}). A new model saved here gets the same lid, fitted to its rim, in
+            place of any lid the model has. Change or remove the lid on the Details tab.
+          </p>
+        )}
         {message && (
           <p role={message.tone === "error" ? "alert" : "status"} className={`caption-1 mt-3 ${message.tone === "error" ? "text-brand" : "text-[#1f6b3a]"}`}>
             {message.text}

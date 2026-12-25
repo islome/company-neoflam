@@ -36,6 +36,8 @@ type Props = {
 };
 
 const LID_SECONDS = 1.2;
+/** Camera distance while the lid is up: the viewer frames the closed model, so the raised lid would be cut off. */
+const LID_OPEN_ZOOM = "140%";
 
 /**
  * How AR opens on this device. iPhone/iPad use Apple's AR Quick Look (the native AR camera,
@@ -118,6 +120,9 @@ export function ProductModelViewer({ model, labels, colorNames, color: chosen, a
         el.pause();
         el.currentTime = 0;
       }
+      // The Studio swaps the file while the lid may be open: each one starts closed.
+      cancelAnimationFrame(frame.current);
+      setLidOpen(false);
       setCanAR(el.canActivateAR);
       setLoaded(true);
     };
@@ -155,8 +160,11 @@ export function ProductModelViewer({ model, labels, colorNames, color: chosen, a
     const open = !lidOpen;
     setLidOpen(open);
     cancelAnimationFrame(frame.current);
+    const { theta, phi } = el.getCameraOrbit();
+    el.cameraOrbit = `${theta}rad ${phi}rad ${open ? LID_OPEN_ZOOM : "auto"}`;
     const target = open ? LID_SECONDS : 0;
     if (reduce) {
+      el.jumpCameraToGoal();
       el.currentTime = target;
       return;
     }
@@ -186,6 +194,7 @@ export function ProductModelViewer({ model, labels, colorNames, color: chosen, a
           touch-action="pan-y"
           {...(spin ? { "auto-rotate": "", "auto-rotate-delay": "1500", "rotation-per-second": "18deg" } : {})}
           camera-orbit="30deg 70deg auto"
+          {...(model.lidAnimation ? { "max-camera-orbit": `auto auto ${LID_OPEN_ZOOM}` } : {})}
           shadow-intensity="1"
           shadow-softness="0.8"
           exposure="1.05"

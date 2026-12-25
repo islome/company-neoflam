@@ -11,6 +11,7 @@ import { uploadModel } from "@/lib/studio/studio-model";
 import type { PickOption } from "@/lib/studio/pick-options";
 import { ProductForm, type Note } from "./product-form";
 import { Check, Field, inspectGlb, inputClass, primaryButton, savedText, secondaryButton } from "./studio-app";
+import { LidField, lidOf, lidProblem, NO_LID, type LidState } from "./lid-field";
 import { fixedGlb, GlbFixFields, type FixedGlb } from "./glb-fix-fields";
 
 type Props = {
@@ -51,7 +52,11 @@ export function NewProduct({
   const [productColors, setProductColors] = useState<ColorKey[]>([]);
   const [model, setModel] = useState<Upload | null>(null);
   const [paint, setPaint] = useState<string[]>([]);
+  /** The model's own lid animation, if it has one. */
   const [lid, setLid] = useState<string | null>(null);
+  /** A separate lid file, put on the model. */
+  const [lidFile, setLidFile] = useState<LidState>(NO_LID);
+  const [readingLid, setReadingLid] = useState(false);
   const [hexes, setHexes] = useState<Partial<Record<ColorKey, string>>>({});
   const [modelError, setModelError] = useState<string | null>(null);
 
@@ -85,6 +90,7 @@ export function NewProduct({
     setModel(null);
     setPaint([]);
     setLid(null);
+    setLidFile(NO_LID);
     setHexes({});
     setModelError(null);
     setRound((n) => n + 1);
@@ -153,17 +159,23 @@ export function NewProduct({
           variantTypeNames={variantTypeNames}
           setOptions={setOptions}
           onColorsChange={setProductColors}
+          waiting={readingLid}
+          problem={lidProblem(lidFile)}
           afterSave={
             model
               ? async (slug, step) => {
                   const glb = model.fixed.glb;
                   const result = await uploadModel(
-                    { slug, glb, source: "upload", recipe: null, colors, paint, lidAnimation: lid },
+                    { slug, glb, source: "upload", recipe: null, colors, paint, lidAnimation: lid, lid: lidOf(lidFile) },
                     step,
                   );
                   return savedText(result).replace(/^Saved\. /, "");
                 }
-              : undefined
+              : lidOf(lidFile)
+                ? async () => {
+                    throw new Error("a lid can only be saved together with the product's 3D model");
+                  }
+                : undefined
           }
           onSaved={(slug, visible, note) => setCreated({ slug, visible, note })}
         >
@@ -302,6 +314,17 @@ export function NewProduct({
               </p>
             )}
           </fieldset>
+
+          <LidField
+            value={lidFile}
+            onChange={setLidFile}
+            base={model && { glb: model.fixed.glb, lidAnimation: lid, colors, paint }}
+            baseNote="Upload the product's 3D model above first: the lid is put on it."
+            canSave={canSave && !!model}
+            viewerLabels={viewerLabels}
+            colorNames={colorNames}
+            onReading={setReadingLid}
+          />
         </ProductForm>
       </div>
     </div>

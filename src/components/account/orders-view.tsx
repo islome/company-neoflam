@@ -6,6 +6,7 @@ import { CaretDown, Gift, Storefront, Truck } from "@phosphor-icons/react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/uz";
 import { formatPrice } from "@/lib/catalog/format-price";
+import { productSlug } from "@/lib/catalog/lid";
 import { sizeLabel } from "@/lib/catalog/variant-label";
 import type { MyOrder, OrderStatus } from "@/app/[lang]/account/actions";
 import { dayLabel, useMyAccount } from "./use-my-account";
@@ -151,7 +152,7 @@ function OrderCard({
                   </p>
                 ) : (
                   <Link
-                    href={`/${lang}/products/${i.slug}`}
+                    href={`/${lang}/products/${productSlug(i.slug)}`}
                     className="body-5 text-ink transition-opacity duration-300 hover:opacity-70"
                   >
                     {i.name}

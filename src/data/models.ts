@@ -72,8 +72,43 @@ export type ViewerModel = {
   iosSrc?: Partial<Record<ColorKey | "default", string>>;
 };
 
+/**
+ * Staff's fine-tuning of an uploaded lid. It is fitted to the product's rim automatically
+ * (src/lib/studio/glb-lid.ts); these are changes on top of that.
+ */
+export type LidPlacement = {
+  /** Percent of the automatic size. */
+  size: number;
+  /** Moves in mm: up, to the right, to the front. */
+  up: number;
+  side: number;
+  front: number;
+  /** Degrees around the vertical axis. */
+  turn: number;
+  /** Turned over, for a lid the automatic fit put on upside down. */
+  flip: boolean;
+  /** Keep the lid parts the product's model already has (normally the uploaded lid replaces them). */
+  keepOwnLid: boolean;
+};
+
+/** An uploaded lid. The model's `src` file already has it on; these are the separate files, to change or remove it. */
+export type StoredLid = {
+  /** The file name it was uploaded with. */
+  name: string;
+  src: string;
+  /** The product's model without the uploaded lid. */
+  baseSrc: string;
+  baseLidAnimation: string | null;
+  placement: LidPlacement;
+  /** null until staff fill it in. */
+  sizeCm: number | null;
+  /** In UZS, on top of the product's price. null: included in the product's price. */
+  price: number | null;
+};
+
 /** A product's saved model, as listed in the Studio. */
 export type StoredModel = ViewerModel & {
+  lid?: StoredLid | null;
   slug: string;
   source: "recipe" | "upload";
   recipe: ModelRecipe | null;

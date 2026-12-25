@@ -9,6 +9,7 @@ import { colorSwatch, type Product } from "@/data/catalog";
 import { variantTypes, type Variant } from "@/data/variants";
 import { shop, useShop } from "@/lib/shop-store";
 import { sizeLabel } from "@/lib/catalog/variant-label";
+import { formatPrice } from "@/lib/catalog/format-price";
 import { Swatch } from "@/components/catalog/swatch";
 import { useProductSelection } from "./product-selection";
 
@@ -27,10 +28,15 @@ export function Purchase({ product, variants, cover, t, catalog, shopT, lang }: 
   const { color, setColor } = useProductSelection();
   const [selected, setSelected] = useState<number | null>(null);
   const [sizeError, setSizeError] = useState(false);
+  const [withLid, setWithLid] = useState(false);
   const { favorites } = useShop();
   const isFavorite = favorites.includes(product.slug);
   const chosen = selected === null ? null : variants[selected];
   const types = variantTypes.filter((type) => variants.some((v) => v.type === type));
+
+  const lid = product.lid;
+  const lidLabel = lid ? `${t.lid.name} ${lid.sizeCm} ${t.cm}` : "";
+  const addsLid = !!lid?.price && withLid;
 
   const addToBag = () => {
     if (variants.length > 0 && !chosen) {
@@ -40,12 +46,14 @@ export function Purchase({ product, variants, cover, t, catalog, shopT, lang }: 
     const parts = [
       chosen ? `${t.variantTypes[chosen.type]} ${sizeLabel(chosen, t)}` : catalog.categories[product.category],
       product.colors.length > 1 && color ? catalog.colors[color] : null,
+      addsLid ? `+ ${lidLabel}` : null,
     ].filter(Boolean);
     shop.add(
       product.slug,
       selected,
       { name: product.name, image: cover.src, subtitle: parts.join(" · ") },
       product.colors.length > 1 && color ? color : undefined,
+      addsLid,
     );
   };
 
@@ -123,6 +131,27 @@ export function Purchase({ product, variants, cover, t, catalog, shopT, lang }: 
           )}
         </div>
       )}
+
+      {lid?.price && product.inStock !== false && (
+        <label
+          className={`flex cursor-pointer items-center gap-3 rounded-lg border p-4 transition-colors duration-300 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink ${
+            withLid ? "border-ink" : "border-line hover:border-ink/40"
+          }`}
+        >
+          <input
+            type="checkbox"
+            checked={withLid}
+            onChange={(e) => setWithLid(e.target.checked)}
+            className="size-5 shrink-0 accent-[#141414]"
+          />
+          <span className="min-w-0 flex-1">
+            <span className="body-6 block text-ink">{lidLabel}</span>
+            <span className="caption-5 mt-0.5 block text-ink-soft">{t.lid.separate}</span>
+          </span>
+          <span className="title-4 shrink-0 text-ink">+ {formatPrice(lid.price, catalog)}</span>
+        </label>
+      )}
+      {lid && !lid.price && <p className="body-6 text-ink-soft">{t.lid.included.replace("{size}", String(lid.sizeCm))}</p>}
 
       <div className="flex gap-3">
         {product.inStock === false ? (

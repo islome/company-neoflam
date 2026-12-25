@@ -224,6 +224,11 @@ const en: Dictionary = {
       arCopied: "Link copied",
     },
     size: "Size",
+    lid: {
+      name: "Lid",
+      separate: "Sold separately, not included in the product's price",
+      included: "The {size} cm lid is included in the price",
+    },
     sizes: "Sizes",
     photos: "Photos",
     storeTitle: "In Neoflam stores",

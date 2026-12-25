@@ -5,6 +5,7 @@ import { codes } from "@/config/promo-codes";
 import { hasLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getProducts } from "@/lib/catalog/products";
+import { sellable } from "@/lib/catalog/lid";
 import { getStores } from "@/lib/stores";
 import { storeTitle } from "@/data/partners";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
@@ -97,8 +98,8 @@ export async function placeOrder(input: {
   if (Object.keys(validate(d, store?.id ?? null)).length > 0 || !d.payment) return { ok: false, error: "invalid" };
   if (d.method === "ship" && !(d.region in uz.checkout.regions)) return { ok: false, error: "invalid" };
 
-  // Items, priced on the server.
-  const bySlug = new Map(products.map((p) => [p.slug, p]));
+  // Items, priced on the server. Lids sold separately are lines of their own, named in Uzbek for staff like gifts are.
+  const bySlug = sellable(products, uz.detail);
   const bag = Array.isArray(input?.bag) ? input.bag.slice(0, 50) : [];
   const items = [];
   for (const raw of bag) {

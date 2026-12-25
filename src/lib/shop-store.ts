@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { syncShop } from "@/lib/shop-sync";
+import { lidSlug } from "@/lib/catalog/lid";
 
 /**
  * Guest bag and favourites. This browser's localStorage is the source of truth; a copy goes to Supabase
@@ -11,6 +12,7 @@ import { syncShop } from "@/lib/shop-sync";
 export type BagItem = {
   /** slug plus variant index (and colour), so two sizes or colours of one collection are separate lines. */
   id: string;
+  /** The product's slug, or "lid:<slug>" for the lid sold with it. */
   slug: string;
   variant: number | null;
   /** Colour chosen on the product page, when the product comes in several. */
@@ -131,13 +133,18 @@ const getServerSnapshot = () => null;
 export const itemId = (slug: string, variant: number | null, color?: string) =>
   `${slug}:${variant ?? "-"}${color ? `:${color}` : ""}`;
 
+function withOneMore(bag: BagItem[], slug: string, variant: number | null, color?: string): BagItem[] {
+  const id = itemId(slug, variant, color);
+  return bag.some((i) => i.id === id)
+    ? bag.map((i) => (i.id === id ? { ...i, qty: Math.min(MAX_QTY, i.qty + 1) } : i))
+    : [...bag, { id, slug, variant, ...(color ? { color } : {}), qty: 1 }];
+}
+
 export const shop = {
-  add(slug: string, variant: number | null, info: Omit<AddedInfo, "at">, color?: string) {
-    const id = itemId(slug, variant, color);
-    const existing = state.bag.find((i) => i.id === id);
-    const bag = existing
-      ? state.bag.map((i) => (i.id === id ? { ...i, qty: Math.min(MAX_QTY, i.qty + 1) } : i))
-      : [...state.bag, { id, slug, variant, ...(color ? { color } : {}), qty: 1 }];
+  /** withLid: the customer also wants the product's lid, which is a line of its own with its own price. */
+  add(slug: string, variant: number | null, info: Omit<AddedInfo, "at">, color?: string, withLid = false) {
+    let bag = withOneMore(state.bag, slug, variant, color);
+    if (withLid) bag = withOneMore(bag, lidSlug(slug), null);
     commit({ ...state, bag, lastAdded: { ...info, at: Date.now() } });
   },
   setQty(id: string, qty: number) {

@@ -411,13 +411,20 @@ function addBackFaces(root: THREE.Object3D) {
 /**
  * Builds a recipe into a .usdz for iPhone AR Quick Look (true size, sits on a table or floor;
  * LiDAR iPhones place it instantly). `colorHex` repaints the recipe's colour-switch materials.
- * The lid stays closed: Quick Look files carry no glTF animations.
+ * The lid stays closed: Quick Look files carry no glTF animations. An uploaded `lid` replaces the recipe's own.
  */
-export async function buildUsdz(recipe: ModelRecipe, name?: string, colorHex?: string): Promise<ArrayBuffer> {
+export async function buildUsdz(
+  recipe: ModelRecipe,
+  name?: string,
+  colorHex?: string,
+  lid?: { object: THREE.Object3D; keepOwn: boolean },
+): Promise<ArrayBuffer> {
   const palette: Palette = { ...recipe.palette };
   if (colorHex) for (const key of recipe.paint) palette[key] = colorHex;
   const { scene } = buildScene({ ...recipe, palette }, name);
+  if (lid && !lid.keepOwn) scene.getObjectByName("Lid")?.removeFromParent();
   addBackFaces(scene);
+  if (lid) scene.add(lid.object.clone());
   scene.updateMatrixWorld(true);
   const usdz = await new USDZExporter().parseAsync(scene, { quickLookCompatible: true });
   return (usdz as Uint8Array<ArrayBuffer>).buffer as ArrayBuffer;

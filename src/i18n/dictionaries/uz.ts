@@ -222,6 +222,11 @@ const uz = {
       arCopied: "Havola nusxalandi",
     },
     size: "O‘lcham",
+    lid: {
+      name: "Qopqoq",
+      separate: "Alohida sotiladi, mahsulot narxiga kirmaydi",
+      included: "{size} sm qopqoq narxga kiradi",
+    },
     sizes: "O‘lchamlar",
     photos: "Rasmlar",
     storeTitle: "Neoflam do‘konlarida",

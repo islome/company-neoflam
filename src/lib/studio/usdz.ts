@@ -11,6 +11,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { USDZExporter } from "three/examples/jsm/exporters/USDZExporter.js";
 import type { ColorKey } from "@/data/catalog";
 import type { ModelRecipe } from "@/data/models";
+import { LID_NODE } from "@/lib/studio/glb-lid";
 import { buildUsdz } from "@/lib/studio/model-builder";
 
 // The same decoders <model-viewer> loads for compressed models.
@@ -66,11 +67,16 @@ export async function usdzFromGlb(glb: ArrayBuffer, colors: ArColor[], paint: st
   return files;
 }
 
-/** AR files for a recipe model, built straight from the recipe (keeps its thin walls solid). */
-export async function usdzFromRecipe(recipe: ModelRecipe, name: string) {
+/**
+ * AR files for a recipe model, built straight from the recipe (keeps its thin walls solid). `lidded` is the finished
+ * model when the product has an uploaded lid: the lid is taken from it.
+ */
+export async function usdzFromRecipe(recipe: ModelRecipe, name: string, lidded?: { glb: ArrayBuffer; keepOwnLid: boolean }) {
+  const object = lidded && (await loadGlb(lidded.glb)).scene.getObjectByName(LID_NODE);
+  const lid = lidded && object ? { object, keepOwn: lidded.keepOwnLid } : undefined;
   const files: ArrayBuffer[] = [];
   for (const group of arGroups(recipe.colors, recipe.paint)) {
-    files.push(await buildUsdz(recipe, name, recipe.paint.length && group.hex ? group.hex : undefined));
+    files.push(await buildUsdz(recipe, name, recipe.paint.length && group.hex ? group.hex : undefined, lid));
   }
   return files;
 }

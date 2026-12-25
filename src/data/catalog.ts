@@ -114,4 +114,9 @@ export type Product = {
   setItems?: string[];
   /** false when staff marked it sold out in the Studio: shown as out of stock and can't be ordered. */
   inStock?: boolean;
+  /**
+   * The lid uploaded for its 3D model in the Studio. price: what it costs on top of the product, in UZS (null when the
+   * product's price includes it). Filled by getProducts.
+   */
+  lid?: { sizeCm: number; price: number | null } | null;
 };

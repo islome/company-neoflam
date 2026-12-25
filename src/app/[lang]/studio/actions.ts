@@ -11,7 +11,8 @@ import {
   type FeatureKey,
   type TypeKey,
 } from "@/data/catalog";
-import type { ModelRecipe } from "@/data/models";
+import type { LidPlacement, ModelRecipe } from "@/data/models";
+import { readLidTerms, type LidTerms } from "@/lib/catalog/lid";
 import { variantTypes, type Variant } from "@/data/variants";
 import { getStudioProducts } from "@/lib/catalog/products";
 import { MODELS_BUCKET, MODELS_TAG } from "@/lib/catalog/product-models";
@@ -55,9 +56,14 @@ type Slot = { path: string; signedUrl: string };
 
 /**
  * Step 1 of saving: one-time URLs the browser uploads the .glb and its iPhone AR (.usdz)
- * files to directly (no size limit on our server).
+ * files to directly (no size limit on our server). A model with an uploaded lid also keeps
+ * the lid and the model without it as separate files.
  */
-export async function createModelUploads(slug: string, arFiles: number): Promise<Result<{ glb: Slot; usdz: Slot[] }>> {
+export async function createModelUploads(
+  slug: string,
+  arFiles: number,
+  withLid = false,
+): Promise<Result<{ glb: Slot; usdz: Slot[]; lid: { file: Slot; base: Slot } | null }>> {
   try {
     await requireStudio();
     await checkSlug(slug);
@@ -72,11 +78,19 @@ export async function createModelUploads(slug: string, arFiles: number): Promise
     };
     const glb = await slot(`${slug}/${stamp}.glb`);
     const usdz = await Promise.all(Array.from({ length: count }, (_, i) => slot(`${slug}/${stamp}-${i}.usdz`)));
-    return { ok: true, glb, usdz };
+    const lid = withLid ? { file: await slot(`${slug}/${stamp}-lid.glb`), base: await slot(`${slug}/${stamp}-base.glb`) } : null;
+    return { ok: true, glb, usdz, lid };
   } catch (e) {
     return fail(e);
   }
 }
+
+/** A product_models row's `lid`: see the migration that adds it. */
+type LidRow = LidTerms & { name: string; path: string; base: string; baseLidAnimation: string | null; placement: LidPlacement };
+
+/** Checks a lid's size and price again on the server. */
+const cleanLidTerms = (t: LidTerms) =>
+  readLidTerms({ sizeCm: String(t?.sizeCm), price: String(t?.price), included: t?.price === null });
 
 export type SaveInput = {
   slug: string;
@@ -86,12 +100,43 @@ export type SaveInput = {
   colors: { key: ColorKey; hex: string }[];
   paint: string[];
   lidAnimation: string | null;
+  /** The uploaded lid that is on the model, if any. */
+  lid: LidRow | null;
   /** iPhone AR file per colour key ("default" when the model has no colour options). */
   usdz: Record<string, string>;
 };
 
 const ownFile = (slug: string, path: unknown, ext: string) =>
   typeof path === "string" && path.startsWith(`${slug}/`) && path.endsWith(ext) && !path.includes("..");
+
+const animationName = (name: unknown) => (typeof name === "string" && name.length <= 60 ? name : null);
+
+function cleanLid(slug: string, lid: SaveInput["lid"]): LidRow | null {
+  if (!lid) return null;
+  if (!ownFile(slug, lid.path, "-lid.glb") || !ownFile(slug, lid.base, "-base.glb")) throw new Error("Invalid lid file path.");
+  const p = lid.placement;
+  const within = (value: unknown, min: number, max: number) => {
+    const n = Number(value);
+    if (!Number.isFinite(n) || n < min || n > max) throw new Error("Check the lid's size and position.");
+    return n;
+  };
+  return {
+    name: String(lid.name ?? "").trim().slice(0, 120) || "lid.glb",
+    path: lid.path,
+    base: lid.base,
+    baseLidAnimation: animationName(lid.baseLidAnimation),
+    placement: {
+      size: within(p?.size, 50, 150),
+      up: within(p?.up, -200, 200),
+      side: within(p?.side, -200, 200),
+      front: within(p?.front, -200, 200),
+      turn: within(p?.turn, -180, 180),
+      flip: !!p?.flip,
+      keepOwnLid: !!p?.keepOwnLid,
+    },
+    ...cleanLidTerms(lid),
+  };
+}
 
 function clean(input: SaveInput) {
   if (!ownFile(input.slug, input.path, ".glb")) throw new Error("Invalid file path.");
@@ -107,24 +152,25 @@ function clean(input: SaveInput) {
   const paint = (Array.isArray(input.paint) ? input.paint : [])
     .filter((p) => typeof p === "string" && p.length > 0 && p.length <= 60)
     .slice(0, 20);
-  const lid = typeof input.lidAnimation === "string" && input.lidAnimation.length <= 60 ? input.lidAnimation : null;
+  const lidAnimation = animationName(input.lidAnimation);
+  const lid = cleanLid(input.slug, input.lid);
   const recipe = input.source === "recipe" ? input.recipe : null;
   if (recipe && JSON.stringify(recipe).length > 10_000) throw new Error("Recipe is too large.");
-  return { colors, paint, lid, recipe, usdz };
+  return { colors, paint, lidAnimation, lid, recipe, usdz };
 }
 
 /** Every file a saved model owns in the bucket. */
-const modelFiles = (row: { storage_path: string | null; usdz: Record<string, string> | null } | null) =>
-  row ? [row.storage_path, ...Object.values(row.usdz ?? {})].filter((p): p is string => !!p) : [];
+const modelFiles = (row: { storage_path: string | null; usdz: Record<string, string> | null; lid?: LidRow | null } | null) =>
+  row ? [row.storage_path, row.lid?.path, row.lid?.base, ...Object.values(row.usdz ?? {})].filter((p): p is string => !!p) : [];
 
 /** Step 2 of saving: records the uploaded file on the product and refreshes product pages. */
 export async function saveModel(input: SaveInput): Promise<Result> {
   try {
     await requireStudio();
     await checkSlug(input.slug);
-    const { colors, paint, lid, recipe, usdz } = clean(input);
+    const { colors, paint, lidAnimation, lid, recipe, usdz } = clean(input);
     const db = storage();
-    const { data: previous } = await db.from("product_models").select("storage_path, usdz").eq("slug", input.slug).maybeSingle();
+    const { data: previous } = await db.from("product_models").select("*").eq("slug", input.slug).maybeSingle();
     const url = db.storage.from(MODELS_BUCKET).getPublicUrl(input.path).data.publicUrl;
     const { error } = await db.from("product_models").upsert({
       slug: input.slug,
@@ -134,14 +180,35 @@ export async function saveModel(input: SaveInput): Promise<Result> {
       recipe,
       colors,
       paint,
-      lid_animation: lid,
+      lid_animation: lidAnimation,
+      // Left out when there is nothing to say, so other models still save before the `lid` column is added.
+      ...(lid || previous?.lid ? { lid } : {}),
       usdz,
       updated_at: new Date().toISOString(),
     });
     if (error) throw new Error(error.message);
-    const keep = new Set([input.path, ...Object.values(usdz)]);
+    const keep = new Set([input.path, lid?.path, lid?.base, ...Object.values(usdz)]);
     const stale = modelFiles(previous).filter((p) => !keep.has(p));
     if (stale.length) await db.storage.from(MODELS_BUCKET).remove(stale);
+    updateTag(MODELS_TAG);
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Changes only the size and price of a product's saved lid. */
+export async function saveLidTerms(slug: string, input: LidTerms): Promise<Result> {
+  try {
+    await requireStudio();
+    await checkSlug(slug);
+    const terms = cleanLidTerms(input);
+    const db = storage();
+    const { data: row, error: findError } = await db.from("product_models").select("*").eq("slug", slug).maybeSingle();
+    if (findError) throw new Error(findError.message);
+    if (!row?.lid) throw new Error("This product has no saved lid. Reload the page and upload it again.");
+    const { error } = await db.from("product_models").update({ lid: { ...row.lid, ...terms } }).eq("slug", slug);
+    if (error) throw new Error(error.message);
     updateTag(MODELS_TAG);
     return { ok: true };
   } catch (e) {
@@ -155,7 +222,7 @@ export async function deleteModel(slug: string): Promise<Result> {
     await requireStudio();
     await checkSlug(slug);
     const db = storage();
-    const { data: row } = await db.from("product_models").select("storage_path, usdz").eq("slug", slug).maybeSingle();
+    const { data: row } = await db.from("product_models").select("*").eq("slug", slug).maybeSingle();
     const { error } = await db.from("product_models").delete().eq("slug", slug);
     if (error) throw new Error(error.message);
     const files = modelFiles(row);
@@ -354,7 +421,7 @@ export async function deleteProduct(slug: string): Promise<Result> {
     await checkSlug(slug);
     const db = storage();
     const { data: product } = await db.from("products").select("image_url, gallery").eq("slug", slug).maybeSingle();
-    const { data: model } = await db.from("product_models").select("storage_path, usdz").eq("slug", slug).maybeSingle();
+    const { data: model } = await db.from("product_models").select("*").eq("slug", slug).maybeSingle();
 
     // The row first: if this fails nothing is lost; leftover files after it are harmless.
     const { error } = await db.from("products").delete().eq("slug", slug);

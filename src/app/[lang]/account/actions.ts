@@ -1,6 +1,7 @@
 "use server";
 
 import { getProducts } from "@/lib/catalog/products";
+import { productSlug } from "@/lib/catalog/lid";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { hasLocale, type Locale } from "@/i18n/config";
 import { checkoutUrl, expireAwaitingOrders, isOnline, type OnlineMethod } from "@/lib/online-payments";
@@ -140,7 +141,7 @@ export async function getMyOrders(deviceId: string): Promise<MyAccount> {
         .map((i) => ({
           slug: i.product_slug,
           name: i.product_name,
-          image: i.is_gift ? null : (images.get(i.product_slug) ?? null),
+          image: i.is_gift ? null : (images.get(productSlug(i.product_slug)) ?? null),
           variant: i.variant,
           color: i.color,
           qty: i.qty,

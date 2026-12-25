@@ -35,6 +35,10 @@ type Props = {
   onSaved: (slug: string, visible: boolean, note?: Note) => void;
   /** Runs once the product row is saved (e.g. upload its 3D model). Returns a message to show. */
   afterSave?: (slug: string, step: (text: string) => void) => Promise<string | void>;
+  /** Something in the extra sections isn't ready to be saved yet. */
+  waiting?: boolean;
+  /** What is missing in the extra sections. Shown instead of saving. */
+  problem?: string | null;
   /** Called with the chosen colours, so a 3D model section can follow them. */
   onColorsChange?: (colors: ColorKey[]) => void;
   /** Extra sections shown above the "Visible in the shop" switch. */
@@ -83,6 +87,8 @@ export function ProductForm({
   variantTypeNames,
   onSaved,
   afterSave,
+  waiting = false,
+  problem = null,
   onColorsChange,
   children,
   onDeleted,
@@ -123,6 +129,10 @@ export function ProductForm({
   useEffect(() => onColorsChange?.(colors), [colors, onColorsChange]);
 
   const save = async () => {
+    if (problem) {
+      setMessage({ tone: "error", text: problem });
+      return;
+    }
     setBusy(true);
     setMessage(null);
     const result = await saveProduct({
@@ -171,7 +181,9 @@ export function ProductForm({
       } catch (e) {
         note = {
           tone: "error",
-          text: `The product was saved, but its 3D model wasn't: ${e instanceof Error ? e.message : e}. Add the model from the product's 3D tab in the Studio.`,
+          text: isNew
+            ? `The product was saved, but its 3D model wasn't: ${e instanceof Error ? e.message : e}. Add the model from the product's 3D tab in the Studio.`
+            : `The product was saved, but its lid wasn't: ${e instanceof Error ? e.message : e}. Save again to retry.`,
         };
       }
     }
@@ -505,7 +517,7 @@ export function ProductForm({
       </div>
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <button type="button" onClick={save} disabled={!canSave || busy || uploading > 0} className={primaryButton}>
+        <button type="button" onClick={save} disabled={!canSave || busy || waiting || uploading > 0} className={primaryButton}>
           {busy ? "Saving…" : isNew ? "Create product" : "Save changes"}
         </button>
         {!isNew && canSave && (
